@@ -41,6 +41,26 @@
         <aside>
           <h2>Urządzenia</h2>
           <div id="people" class="people"></div>
+
+          <section class="proximity-panel" aria-labelledby="proximity-title">
+            <h2 id="proximity-title">Alerty w pobliżu</h2>
+            <p id="proximity-status" class="proximity-status" role="status">Alerty są wyłączone.</p>
+            <label for="proximity-radius">Powiadom, gdy ktoś będzie bliżej niż</label>
+            <select id="proximity-radius">
+              <option value="250">250 m</option>
+              <option value="500">500 m</option>
+              <option value="1000">1 km</option>
+              <option value="2000">2 km</option>
+              <option value="5000">5 km</option>
+            </select>
+            <label for="ignore-device">Pomiń moje urządzenie</label>
+            <select id="ignore-device">
+              <option value="">Nie pomijaj żadnego</option>
+            </select>
+            <button id="proximity-enable" type="button">Włącz alerty w pobliżu</button>
+            <p class="hint">Wymaga zgody na lokalizację i powiadomienia. Alerty działają, gdy PWA jest uruchomiona.</p>
+          </section>
+
           <button id="logout" class="secondary logout" type="button">Wyloguj</button>
         </aside>
         <div id="map" aria-label="Mapa lokalizacji"></div>
