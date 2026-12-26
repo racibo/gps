@@ -494,6 +494,37 @@ async function loadDevices() {
       name.textContent = device.name;
       const meta = document.createElement("small");
       meta.textContent = device.lastSeenAt ? `Ostatnia pozycja: ${formatDate(device.lastSeenAt)}` : `Dodano: ${formatDate(device.createdAt)}`;
+      const actions = document.createElement("div");
+      actions.className = "managed-device-actions";
+      const rename = document.createElement("button");
+      rename.type = "button";
+      rename.className = "secondary";
+      rename.textContent = "Zmień nazwę";
+      rename.addEventListener("click", async () => {
+        const nextName = prompt("Podaj nową nazwę śledzonego urządzenia:", device.name);
+        if (nextName === null) return;
+        const cleanName = nextName.trim();
+        if (!cleanName || cleanName.length > 48) {
+          alert("Nazwa musi mieć od 1 do 48 znaków.");
+          return;
+        }
+        if (cleanName === device.name) return;
+        rename.disabled = true;
+        try {
+          const result = await fetch("/.netlify/functions/devices", {
+            method: "PATCH",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ deviceId: device.id, name: cleanName })
+          });
+          const payload = await result.json().catch(() => ({}));
+          if (!result.ok) throw new Error(payload.error || "Nie udało się zmienić nazwy.");
+          await loadDevices();
+        } catch (error) {
+          alert(error.message);
+        } finally {
+          rename.disabled = false;
+        }
+      });
       const revoke = document.createElement("button");
       revoke.type = "button";
       revoke.className = "secondary";
@@ -513,7 +544,8 @@ async function loadDevices() {
         }
       });
       details.append(name, meta);
-      row.append(details, revoke);
+      actions.append(rename, revoke);
+      row.append(details, actions);
       devicesEl.append(row);
     }
   } catch (error) {
