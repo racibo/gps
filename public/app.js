@@ -81,7 +81,7 @@ function deviceKey(item) {
 }
 
 function deviceLabel(item) {
-  return `${item.device} · ${item.trackerId}`;
+  return item.name || `${item.device} · ${item.trackerId}`;
 }
 
 function updateIgnoreOptions(locations) {
@@ -329,6 +329,7 @@ form.addEventListener("submit", async (event) => {
   sessionStorage.setItem("gps_viewer_token", token);
   showApp();
   await loadLocations();
+  await loadDevices();
   pollHandle = setInterval(loadLocations, 30000);
   if (proximityEnabled) startGeolocation();
 });
@@ -520,6 +521,7 @@ if (joinForm) {
     login.hidden = true;
     app.hidden = true;
     if (localStorage.getItem("gps_sharing_enabled") === "true") startPwaSharing();
+    else senderButton.textContent = "Wznów udostępnianie";
   }
   joinForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -554,6 +556,7 @@ if (joinForm) {
 if (token) {
   showApp();
   loadLocations();
+  loadDevices();
   pollHandle = setInterval(loadLocations, 30000);
   if (proximityEnabled) startGeolocation();
 }
