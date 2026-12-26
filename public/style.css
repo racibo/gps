@@ -20,16 +20,16 @@ button {
   border: 0; border-radius: 10px; padding: 11px 16px; background: #2f80c9;
   color: white; font: inherit; font-weight: 650; cursor: pointer;
 }
-button:focus-visible, input:focus-visible { outline: 3px solid #83c5ff; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #83c5ff; outline-offset: 2px; }
 .secondary { background: #293b4a; }
 .login-panel { max-width: 440px; margin: 9vh auto; padding: 24px; border: 1px solid #344858; border-radius: 16px; background: #172633; }
 .login-panel p { color: #b5c5d0; line-height: 1.5; }
-label { display: block; margin: 18px 0 7px; color: #c8d6df; }
-input { width: 100%; padding: 12px; border: 1px solid #526779; border-radius: 9px; background: #0e1821; color: white; font: inherit; }
+label { display: block; margin: 14px 0 7px; color: #c8d6df; font-size: .9rem; }
+input, select { width: 100%; padding: 12px; border: 1px solid #526779; border-radius: 9px; background: #0e1821; color: white; font: inherit; }
 form button { width: 100%; margin-top: 12px; }
 .error { color: #ff9a9a !important; }
 .statusline { display: flex; justify-content: space-between; gap: 12px; color: #afc1ce; font-size: .88rem; padding: 3px 0 12px; }
-.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; min-height: 65vh; }
+.layout { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px; min-height: 65vh; }
 aside { padding: 16px; border: 1px solid #2d4150; border-radius: 13px; background: #172633; }
 #map { min-height: 65vh; border-radius: 13px; overflow: hidden; background: #263846; }
 .people { display: grid; gap: 9px; }
@@ -38,6 +38,11 @@ aside { padding: 16px; border: 1px solid #2d4150; border-radius: 13px; backgroun
 .person small { display: block; margin-top: 4px; color: #b4c5d1; line-height: 1.4; }
 .person button { margin-top: 9px; padding: 7px 10px; font-size: .85rem; }
 .empty { color: #aebfcb; line-height: 1.5; }
+.proximity-panel { margin-top: 18px; padding: 13px; border: 1px solid #3b586b; border-radius: 11px; background: #142431; }
+.proximity-panel h2 { margin-bottom: 8px; }
+.proximity-status { margin: 0 0 10px; color: #b9d8ec; font-size: .88rem; line-height: 1.45; }
+.proximity-panel button { width: 100%; margin-top: 12px; }
+.hint { margin: 10px 0 0; color: #91a6b5; font-size: .76rem; line-height: 1.45; }
 .logout { width: 100%; margin-top: 18px; }
 .attribution { color: #91a6b5; font-size: .75rem; }
 a { color: #91caff; }
