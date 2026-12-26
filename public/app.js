@@ -10,6 +10,15 @@ const proximityStatus = document.querySelector("#proximity-status");
 const proximityButton = document.querySelector("#proximity-enable");
 const proximityRadius = document.querySelector("#proximity-radius");
 const ignoreDevice = document.querySelector("#ignore-device");
+const alertNearMe = document.querySelector("#alert-near-me");
+const alertAtPlaces = document.querySelector("#alert-at-places");
+const alertLeavePlaces = document.querySelector("#alert-leave-places");
+const placeName = document.querySelector("#place-name");
+const placeRadius = document.querySelector("#place-radius");
+const placeAdd = document.querySelector("#place-add");
+const placesEl = document.querySelector("#tracked-places");
+let trackedPlaces = JSON.parse(localStorage.getItem("gps_tracked_places") || "[]");
+let placeStates = new Map();
 const devicesEl = document.querySelector("#managed-devices");
 const inviteButton = document.querySelector("#invite-create");
 const inviteOutput = document.querySelector("#invite-output");
@@ -32,6 +41,9 @@ let geoWatchId = null;
 let myPosition = null;
 let latestLocations = [];
 let proximityEnabled = localStorage.getItem("gps_proximity_enabled") === "true";
+let nearMeEnabled = localStorage.getItem("gps_alert_near_me") !== "false";
+let atPlacesEnabled = localStorage.getItem("gps_alert_at_places") !== "false";
+let leavePlacesEnabled = localStorage.getItem("gps_alert_leave_places") !== "false";
 let alertedDevices = new Set();
 let serviceWorkerRegistration = null;
 
@@ -112,38 +124,45 @@ function updateProximityStatus(message) {
   }
   if (!proximityEnabled) {
     proximityStatus.textContent = "Alerty są wyłączone.";
-  } else if (!("geolocation" in navigator)) {
+  } else if (nearMeEnabled && !("geolocation" in navigator)) {
     proximityStatus.textContent = "Ta przeglądarka nie udostępnia lokalizacji.";
-  } else if (!myPosition) {
+  } else if (nearMeEnabled && !myPosition) {
     proximityStatus.textContent = "Oczekiwanie na pozycję Twojego telefonu…";
   } else {
-    proximityStatus.textContent = "Alerty aktywne. Sprawdzam bliskość urządzeń.";
+    proximityStatus.textContent = "Aktywne alerty: " + [nearMeEnabled && "blisko mnie", atPlacesEnabled && "blisko zapisanych miejsc", leavePlacesEnabled && "opuszczenie miejsc"].filter(Boolean).join(", ") + ".";
+  }
+}
+
+function sendAlert(title, body, tag) {
+  if ("Notification" in window && Notification.permission === "granted") {
+    if (serviceWorkerRegistration?.showNotification) {
+      serviceWorkerRegistration.showNotification(title, {
+        body, icon: "/icon.svg", tag: `${tag}-${Date.now()}`, renotify: false
+      }).catch(() => {});
+    } else {
+      try { new Notification(title, { body, icon: "/icon.svg", tag }); } catch {}
+    }
   }
 }
 
 function notifyNearby(item, distance) {
-  const title = "Ktoś jest w pobliżu";
+  const title = "Ktoś jest blisko Ciebie";
   const body = `${deviceLabel(item)} znajduje się około ${Math.round(distance)} m od Ciebie.`;
+  sendAlert(title, body, `nearby-${deviceKey(item)}`);
+  proximityStatus.textContent = `${title}: ${body}`;
+}
 
-  if ("Notification" in window && Notification.permission === "granted") {
-    if (serviceWorkerRegistration?.showNotification) {
-      serviceWorkerRegistration.showNotification(title, {
-        body,
-        icon: "/icon.svg",
-        tag: `nearby-${deviceKey(item)}-${Date.now()}`,
-        renotify: false
-      }).catch(() => {});
-    } else {
-      try { new Notification(title, { body, icon: "/icon.svg", tag: `nearby-${deviceKey(item)}` }); } catch {}
-    }
-  }
-
-  proximityStatus.textContent = `${title}: ${deviceLabel(item)} — około ${Math.round(distance)} m.`;
+function notifyPlace(item, place, distance, leaving = false) {
+  const title = leaving ? "Opuszczenie lokalizacji" : "Ktoś jest blisko lokalizacji";
+  const body = leaving
+    ? `${deviceLabel(item)} opuścił(a) strefę „${place.name}”.`
+    : `${deviceLabel(item)} jest około ${Math.round(distance)} m od „${place.name}”.`;
+  sendAlert(title, body, `place-${place.id}-${deviceKey(item)}`);
+  proximityStatus.textContent = `${title}: ${body}`;
 }
 
 function evaluateProximity(locations = latestLocations) {
-  if (!proximityEnabled || !myPosition) return;
-
+  if (!proximityEnabled) return;
   const radius = Number(proximityRadius.value);
   const ignored = ignoreDevice.value;
   const now = Date.now();
@@ -151,26 +170,37 @@ function evaluateProximity(locations = latestLocations) {
 
   for (const item of locations) {
     const key = deviceKey(item);
-    if (key === ignored) continue;
-    if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
+    if (key === ignored || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
     if (!item.receivedAt || now - item.receivedAt > 10 * 60 * 1000) continue;
 
-    const distance = distanceMeters(myPosition, { lat: item.lat, lon: item.lon });
-    if (distance <= radius) {
-      currentlyInside.add(key);
-      if (!alertedDevices.has(key)) {
-        alertedDevices.add(key);
-        notifyNearby(item, distance);
+    if (nearMeEnabled && myPosition) {
+      const distance = distanceMeters(myPosition, { lat: item.lat, lon: item.lon });
+      if (distance <= radius) {
+        currentlyInside.add(key);
+        if (!alertedDevices.has(key)) {
+          alertedDevices.add(key);
+          notifyNearby(item, distance);
+        }
+      } else if (distance > radius * 1.2) alertedDevices.delete(key);
+    }
+
+    for (const place of trackedPlaces) {
+      const distance = distanceMeters(place, { lat: item.lat, lon: item.lon });
+      const inside = distance <= Number(place.radius);
+      const stateKey = `${place.id}:${key}`;
+      const previous = placeStates.get(stateKey);
+      if (previous === undefined) {
+        placeStates.set(stateKey, inside);
+        continue;
       }
-    } else if (distance > radius * 1.2) {
-      alertedDevices.delete(key);
+      if (inside && !previous && atPlacesEnabled) notifyPlace(item, place, distance, false);
+      if (!inside && previous && leavePlacesEnabled) notifyPlace(item, place, distance, true);
+      placeStates.set(stateKey, inside);
     }
   }
 
   for (const key of alertedDevices) {
-    if (!currentlyInside.has(key) && !locations.some((item) => deviceKey(item) === key)) {
-      alertedDevices.delete(key);
-    }
+    if (!currentlyInside.has(key) && !locations.some((item) => deviceKey(item) === key)) alertedDevices.delete(key);
   }
 }
 
@@ -210,7 +240,7 @@ function stopGeolocation() {
 }
 
 async function enableProximity() {
-  if (!("geolocation" in navigator)) {
+  if (nearMeEnabled && !("geolocation" in navigator)) {
     updateProximityStatus("Ta przeglądarka nie obsługuje lokalizacji.");
     return;
   }
@@ -227,7 +257,8 @@ async function enableProximity() {
   proximityEnabled = true;
   localStorage.setItem("gps_proximity_enabled", "true");
   proximityButton.textContent = "Wyłącz alerty";
-  startGeolocation();
+  if (nearMeEnabled) startGeolocation();
+  else updateProximityStatus();
 }
 
 function disableProximity() {
@@ -235,7 +266,7 @@ function disableProximity() {
   localStorage.setItem("gps_proximity_enabled", "false");
   alertedDevices.clear();
   stopGeolocation();
-  proximityButton.textContent = "Włącz alerty w pobliżu";
+  proximityButton.textContent = "Włącz alerty lokalizacyjne";
   updateProximityStatus();
 }
 
@@ -331,7 +362,7 @@ form.addEventListener("submit", async (event) => {
   await loadLocations();
   await loadDevices();
   pollHandle = setInterval(loadLocations, 30000);
-  if (proximityEnabled) startGeolocation();
+  if (proximityEnabled && nearMeEnabled) startGeolocation();
 });
 
 document.querySelector("#refresh").addEventListener("click", loadLocations);
@@ -340,6 +371,13 @@ document.querySelector("#logout").addEventListener("click", () => {
   token = "";
   showLogin();
 });
+
+alertNearMe.checked = nearMeEnabled;
+alertAtPlaces.checked = atPlacesEnabled;
+alertLeavePlaces.checked = leavePlacesEnabled;
+[alertNearMe, alertAtPlaces, alertLeavePlaces].forEach((el) => el.addEventListener("change", saveAlertPreferences));
+placeAdd.addEventListener("click", addCurrentPlace);
+renderTrackedPlaces();
 
 proximityButton.addEventListener("click", () => {
   if (proximityEnabled) disableProximity();
@@ -358,6 +396,79 @@ ignoreDevice.addEventListener("change", () => {
   evaluateProximity();
 });
 
+
+
+function saveAlertPreferences() {
+  localStorage.setItem("gps_alert_near_me", String(alertNearMe.checked));
+  localStorage.setItem("gps_alert_at_places", String(alertAtPlaces.checked));
+  localStorage.setItem("gps_alert_leave_places", String(alertLeavePlaces.checked));
+  nearMeEnabled = alertNearMe.checked;
+  atPlacesEnabled = alertAtPlaces.checked;
+  leavePlacesEnabled = alertLeavePlaces.checked;
+  alertedDevices.clear();
+  if (proximityEnabled && nearMeEnabled) startGeolocation();
+  else if (!nearMeEnabled) stopGeolocation();
+  updateProximityStatus();
+  evaluateProximity();
+}
+
+function renderTrackedPlaces() {
+  placesEl.replaceChildren();
+  if (!trackedPlaces.length) {
+    const empty = document.createElement("p");
+    empty.className = "hint";
+    empty.textContent = "Nie dodano jeszcze żadnych lokalizacji.";
+    placesEl.append(empty);
+    return;
+  }
+  for (const place of trackedPlaces) {
+    const row = document.createElement("div");
+    row.className = "managed-device";
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = place.name;
+    const meta = document.createElement("small");
+    meta.textContent = `Promień: ${place.radius >= 1000 ? (place.radius / 1000) + " km" : place.radius + " m"}`;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "secondary";
+    remove.textContent = "Usuń";
+    remove.addEventListener("click", () => {
+      trackedPlaces = trackedPlaces.filter((item) => item.id !== place.id);
+      localStorage.setItem("gps_tracked_places", JSON.stringify(trackedPlaces));
+      for (const key of placeStates.keys()) if (key.startsWith(place.id + ":")) placeStates.delete(key);
+      renderTrackedPlaces();
+    });
+    details.append(name, meta);
+    row.append(details, remove);
+    placesEl.append(row);
+  }
+}
+
+function addCurrentPlace() {
+  const name = placeName.value.trim();
+  if (!name) { placeName.focus(); return; }
+  if (!navigator.geolocation) {
+    updateProximityStatus("Przeglądarka nie obsługuje lokalizacji.");
+    return;
+  }
+  placeAdd.disabled = true;
+  placeAdd.textContent = "Pobieram pozycję…";
+  navigator.geolocation.getCurrentPosition((position) => {
+    trackedPlaces.push({
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+      name, lat: position.coords.latitude, lon: position.coords.longitude,
+      radius: Number(placeRadius.value)
+    });
+    localStorage.setItem("gps_tracked_places", JSON.stringify(trackedPlaces));
+    placeName.value = "";
+    renderTrackedPlaces();
+    updateProximityStatus("Zapisano lokalizację. Alerty będą sprawdzane przy kolejnych aktualizacjach urządzeń.");
+  }, (error) => {
+    updateProximityStatus(error.code === 1 ? "Zezwól stronie na dostęp do GPS, aby zapisać lokalizację." : "Nie udało się pobrać aktualnej pozycji.");
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+  setTimeout(() => { placeAdd.disabled = false; placeAdd.textContent = "Zapisz moją aktualną lokalizację"; }, 1200);
+}
 
 async function loadDevices() {
   if (!token || !devicesEl) return;
@@ -568,7 +679,7 @@ if (token) {
   loadLocations();
   loadDevices();
   pollHandle = setInterval(loadLocations, 30000);
-  if (proximityEnabled) startGeolocation();
+  if (proximityEnabled && nearMeEnabled) startGeolocation();
 }
-proximityButton.textContent = proximityEnabled ? "Wyłącz alerty" : "Włącz alerty w pobliżu";
+proximityButton.textContent = proximityEnabled ? "Wyłącz alerty lokalizacyjne" : "Włącz alerty lokalizacyjne";
 updateProximityStatus();
