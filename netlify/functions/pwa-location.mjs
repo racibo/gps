@@ -12,7 +12,8 @@ function safeEqual(a, b) {
 }
 export default async (request) => {
   if (request.method !== "POST") return json({ error: "Niedozwolona metoda." }, 405);
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+  const authorization = request.headers.get("authorization") || "";
+  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   if (!supplied) return json({ error: "Brak tokenu urządzenia." }, 401);
   const db = getStore("gps-access");
   try {
