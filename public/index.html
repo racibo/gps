@@ -76,22 +76,31 @@
           </section>
 
           <section class="proximity-panel" aria-labelledby="proximity-title">
-            <h2 id="proximity-title">Alerty w pobliżu</h2>
+            <h2 id="proximity-title">Powiadomienia lokalizacyjne</h2>
             <p id="proximity-status" class="proximity-status" role="status">Alerty są wyłączone.</p>
-            <label for="proximity-radius">Powiadom, gdy ktoś będzie bliżej niż</label>
+            <label class="check-row"><input id="alert-near-me" type="checkbox" checked> Ktoś jest blisko mnie</label>
+            <label for="proximity-radius">Promień od Twojej pozycji</label>
             <select id="proximity-radius">
-              <option value="250">250 m</option>
-              <option value="500">500 m</option>
-              <option value="1000">1 km</option>
-              <option value="2000">2 km</option>
-              <option value="5000">5 km</option>
+              <option value="250">250 m</option><option value="500">500 m</option>
+              <option value="1000">1 km</option><option value="2000">2 km</option><option value="5000">5 km</option>
             </select>
             <label for="ignore-device">Pomiń moje urządzenie</label>
-            <select id="ignore-device">
-              <option value="">Nie pomijaj żadnego</option>
+            <select id="ignore-device"><option value="">Nie pomijaj żadnego</option></select>
+            <hr>
+            <label class="check-row"><input id="alert-at-places" type="checkbox" checked> Ktoś jest blisko ustalonej lokalizacji</label>
+            <label class="check-row"><input id="alert-leave-places" type="checkbox" checked> Ktoś opuszcza ustaloną lokalizację</label>
+            <label for="place-name">Nazwa nowej lokalizacji</label>
+            <input id="place-name" maxlength="48" placeholder="Np. Dom, praca, szkoła">
+            <label for="place-radius">Promień strefy</label>
+            <select id="place-radius">
+              <option value="100">100 m</option><option value="250">250 m</option>
+              <option value="500" selected>500 m</option><option value="1000">1 km</option>
+              <option value="2000">2 km</option><option value="5000">5 km</option>
             </select>
-            <button id="proximity-enable" type="button">Włącz alerty w pobliżu</button>
-            <p class="hint">Wymaga zgody na lokalizację. Powiadomienia systemowe wymagają dodatkowej zgody. Alerty działają, gdy PWA jest uruchomiona.</p>
+            <button id="place-add" class="secondary" type="button">Zapisz moją aktualną lokalizację</button>
+            <div id="tracked-places" class="managed-devices"></div>
+            <button id="proximity-enable" type="button">Włącz alerty lokalizacyjne</button>
+            <p class="hint">Lokalizacje zapisują się tylko w tej przeglądarce. Pozycje urządzeń są sprawdzane przy odświeżaniu danych. Alerty wymagają uruchomionej PWA; powiadomienia systemowe wymagają zgody.</p>
           </section>
 
           <button id="logout" class="secondary logout" type="button">Wyloguj</button>
