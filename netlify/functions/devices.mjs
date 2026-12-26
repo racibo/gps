@@ -1,0 +1,54 @@
+import { getStore } from "@netlify/blobs";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+
+const store = () => getStore("gps-access");
+const hash = (value) => createHash("sha256").update(String(value)).digest("hex");
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+});
+function safeEqual(a, b) {
+  const x = Buffer.from(String(a ?? ""));
+  const y = Buffer.from(String(b ?? ""));
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+function isAdmin(request) {
+  const expected = process.env.VIEWER_TOKEN || "";
+  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+  return Boolean(expected && safeEqual(supplied, expected));
+}
+export default async (request) => {
+  if (!isAdmin(request)) return json({ error: "Brak uprawnień." }, 401);
+  const db = store();
+  try {
+    if (request.method === "GET") {
+      const listed = await db.list({ prefix: "device:" });
+      const devices = (await Promise.all(listed.blobs.map((item) => db.get(item.key, { type: "json" }))))
+        .filter((item) => item && !item.revokedAt)
+        .map(({ id, name, createdAt, lastSeenAt, platform }) => ({ id, name, createdAt, lastSeenAt, platform }));
+      return json({ devices });
+    }
+    if (request.method === "POST") {
+      const inviteToken = randomBytes(32).toString("base64url");
+      const now = Date.now();
+      await db.setJSON("invite:" + hash(inviteToken), {
+        createdAt: now, expiresAt: now + 24 * 60 * 60 * 1000, usedAt: null
+      });
+      return json({ token: inviteToken, expiresAt: now + 24 * 60 * 60 * 1000 });
+    }
+    if (request.method === "DELETE") {
+      const body = await request.json().catch(() => ({}));
+      const id = String(body.deviceId || "");
+      if (!/^[a-f0-9-]{36}$/i.test(id)) return json({ error: "Nieprawidłowe urządzenie." }, 400);
+      const device = await db.get("device:" + id, { type: "json" });
+      if (!device || device.revokedAt) return json({ error: "Urządzenie nie istnieje." }, 404);
+      device.revokedAt = Date.now();
+      await db.setJSON("device:" + id, device);
+      await db.delete("token:" + device.tokenHash);
+      return json({ ok: true });
+    }
+    return json({ error: "Niedozwolona metoda." }, 405);
+  } catch (error) {
+    console.error("GPS device management failed", error);
+    return json({ error: "Błąd magazynu danych." }, 500);
+  }
+};
