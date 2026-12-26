@@ -1,0 +1,14 @@
+{
+  "id": "/",
+  "name": "GPS — prywatna mapa",
+  "short_name": "GPS",
+  "description": "Prywatne udostępnianie lokalizacji",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101923",
+  "theme_color": "#152330",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
