@@ -72,7 +72,9 @@ function deviceLabel(item) {
 }
 
 function updateIgnoreOptions(locations) {
-  const previous = ignoreDevice.dataset.initialized === "true" ? ignoreDevice.value : savedIgnore;
+  const previous = ignoreDevice.dataset.initialized === "true"
+    ? (ignoreDevice.value || localStorage.getItem("gps_proximity_ignore") || "")
+    : savedIgnore;
   ignoreDevice.dataset.initialized = "true";
   ignoreDevice.replaceChildren();
   const defaultOption = document.createElement("option");
@@ -115,7 +117,7 @@ function notifyNearby(item, distance) {
       serviceWorkerRegistration.showNotification(title, {
         body,
         icon: "/icon.svg",
-        tag: `nearby-${deviceKey(item)}`,
+        tag: `nearby-${deviceKey(item)}-${Date.now()}`,
         renotify: false
       }).catch(() => {});
     } else {
