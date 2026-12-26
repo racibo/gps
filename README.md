@@ -4,12 +4,12 @@ Serwis do udostępniania bieżącej lokalizacji z telefonów znajomych na prywat
 
 ## Dołączanie telefonu — podstawowa metoda (PWA)
 
-1. Administrator otwiera mapę i loguje się swoim tokenem `VIEWER_TOKEN`.
-2. W panelu „Dodaj telefon przez QR” tworzy zaproszenie.
-3. Znajomy skanuje kod QR lub otwiera link, wpisuje nazwę telefonu i naciska „Dołącz i udostępniaj lokalizację”.
+1. **Tylko administrator** otwiera mapę i wpisuje swój prywatny klucz dostępu `VIEWER_TOKEN`. To sekret administratora, a nie hasło, które trzeba rozdawać wszystkim użytkownikom.
+2. Administrator w panelu „Dodaj telefon przez QR” tworzy jednorazowe zaproszenie.
+3. Znajomy skanuje kod QR lub otwiera link, sam wybiera nazwę telefonu i naciska „Dołącz i udostępniaj lokalizację”. **Nie wpisuje żadnego tokenu ani hasła.**
 4. Telefon prosi o zgodę na lokalizację i zaczyna wysyłać pozycję do mapy.
 
-Zaproszenie jest jednorazowe i wygasa po 24 godzinach. Każdy telefon otrzymuje osobny losowy token. Administrator może go odłączyć w sekcji „Dodane telefony”; odłączenie unieważnia token i usuwa ostatnią pozycję tego telefonu.
+Zaproszenie jest jednorazowe i wygasa po 24 godzinach. Każdy telefon otrzymuje osobny losowy token. Administrator może w sekcji „Dodane telefony” dowolnie zmienić nazwę urządzenia albo je odłączyć. Odłączenie unieważnia jego indywidualny token i usuwa ostatnią pozycję tego telefonu.
 
 ## Wdrożenie w Netlify
 
