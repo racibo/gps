@@ -32,6 +32,25 @@
       <p id="login-error" class="error" role="status"></p>
     </section>
 
+    <section id="join-panel" class="login-panel" hidden>
+      <h2>Dołącz do udostępniania lokalizacji</h2>
+      <p>Wpisz nazwę, pod którą Twój telefon będzie widoczny na mapie. Lokalizacja będzie wysyłana dopiero po Twojej zgodzie.</p>
+      <form id="join-form">
+        <label for="join-name">Nazwa telefonu / osoby</label>
+        <input id="join-name" maxlength="48" autocomplete="nickname" value="Mój telefon" required>
+        <input id="join-token" type="hidden">
+        <button type="submit">Dołącz i udostępniaj lokalizację</button>
+      </form>
+      <p id="join-error" class="error" role="status"></p>
+    </section>
+
+    <section id="sender-panel" class="login-panel" hidden>
+      <h2>Udostępnianie lokalizacji</h2>
+      <p id="sender-status" role="status">Telefon jest dodany do grupy.</p>
+      <button id="sender-toggle" type="button">Zatrzymaj udostępnianie</button>
+      <p class="hint">Lokalizacja jest wysyłana, gdy ta strona działa. Android może ograniczać GPS w tle po zablokowaniu ekranu.</p>
+    </section>
+
     <section id="app" hidden>
       <div class="statusline">
         <span id="status">Łączenie…</span>
@@ -41,6 +60,20 @@
         <aside>
           <h2>Urządzenia</h2>
           <div id="people" class="people"></div>
+
+          <section class="proximity-panel device-panel" aria-labelledby="devices-title">
+            <h2 id="devices-title">Dodaj telefon przez QR</h2>
+            <p class="hint">Utwórz jednorazowy link. Znajomy skanuje kod, wpisuje nazwę telefonu i wyraża zgodę na udostępnianie.</p>
+            <button id="invite-create" type="button">Utwórz kod QR</button>
+            <div id="invite-output" class="invite-output" hidden>
+              <canvas id="invite-qr" width="220" height="220" hidden></canvas>
+              <p class="invite-link" tabindex="0"></p>
+              <button class="secondary invite-copy" type="button">Kopiuj link</button>
+              <small class="invite-expiry"></small>
+            </div>
+            <h3>Dodane telefony</h3>
+            <div id="managed-devices" class="managed-devices"><p class="hint">Ładowanie…</p></div>
+          </section>
 
           <section class="proximity-panel" aria-labelledby="proximity-title">
             <h2 id="proximity-title">Alerty w pobliżu</h2>
@@ -69,7 +102,7 @@
     </section>
   </main>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>\n  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/app.js" type="module"></script>
 </body>
 </html>

@@ -53,3 +53,17 @@ a { color: #91caff; }
   #map { min-height: 55vh; grid-row: 1; }
   aside { grid-row: 2; }
 }
+
+.device-panel { margin-top: 16px; }
+.device-panel h3 { margin: 18px 0 9px; font-size: .92rem; }
+.invite-output { margin-top: 12px; padding: 12px; border-radius: 10px; background: #0e1b26; text-align: center; }
+.invite-output canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 10px; background: white; padding: 8px; border-radius: 8px; }
+.invite-link { overflow-wrap: anywhere; color: #b8dfff; font-size: .78rem; text-align: left; }
+.invite-output button { width: 100%; margin: 5px 0; }
+.invite-expiry { display: block; color: #9fb3c1; margin-top: 8px; }
+.managed-devices { display: grid; gap: 8px; }
+.managed-device { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px; border: 1px solid #344b5d; border-radius: 9px; }
+.managed-device strong, .managed-device small { display: block; overflow-wrap: anywhere; }
+.managed-device small { color: #9fb3c1; font-size: .72rem; margin-top: 3px; }
+.managed-device button { flex: 0 0 auto; padding: 7px 9px; font-size: .78rem; }
+#sender-panel { margin-top: 9vh; }

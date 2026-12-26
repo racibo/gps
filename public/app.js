@@ -10,6 +10,19 @@ const proximityStatus = document.querySelector("#proximity-status");
 const proximityButton = document.querySelector("#proximity-enable");
 const proximityRadius = document.querySelector("#proximity-radius");
 const ignoreDevice = document.querySelector("#ignore-device");
+const devicesEl = document.querySelector("#managed-devices");
+const inviteButton = document.querySelector("#invite-create");
+const inviteOutput = document.querySelector("#invite-output");
+const inviteCanvas = document.querySelector("#invite-qr");
+const joinPanel = document.querySelector("#join-panel");
+const joinForm = document.querySelector("#join-form");
+const joinError = document.querySelector("#join-error");
+const joinTokenInput = document.querySelector("#join-token");
+const senderPanel = document.querySelector("#sender-panel");
+const senderStatus = document.querySelector("#sender-status");
+const senderButton = document.querySelector("#sender-toggle");
+let senderWatchId = null;
+let lastPwaSendAt = 0;
 
 let token = sessionStorage.getItem("gps_viewer_token") || "";
 let map;
@@ -68,7 +81,7 @@ function deviceKey(item) {
 }
 
 function deviceLabel(item) {
-  return `${item.device} · ${item.trackerId}`;
+  return item.name || `${item.device} · ${item.trackerId}`;
 }
 
 function updateIgnoreOptions(locations) {
@@ -316,6 +329,7 @@ form.addEventListener("submit", async (event) => {
   sessionStorage.setItem("gps_viewer_token", token);
   showApp();
   await loadLocations();
+  await loadDevices();
   pollHandle = setInterval(loadLocations, 30000);
   if (proximityEnabled) startGeolocation();
 });
@@ -344,6 +358,197 @@ ignoreDevice.addEventListener("change", () => {
   evaluateProximity();
 });
 
+
+async function loadDevices() {
+  if (!token || !devicesEl) return;
+  try {
+    const response = await fetch("/.netlify/functions/devices", {
+      headers: { Authorization: `Bearer ${token}` }, cache: "no-store"
+    });
+    if (!response.ok) throw new Error("Nie udało się pobrać listy urządzeń.");
+    const { devices } = await response.json();
+    devicesEl.replaceChildren();
+    if (!devices.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "Nie dodano jeszcze telefonów przez PWA.";
+      devicesEl.append(empty);
+      return;
+    }
+    for (const device of devices) {
+      const row = document.createElement("div");
+      row.className = "managed-device";
+      const details = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = device.name;
+      const meta = document.createElement("small");
+      meta.textContent = device.lastSeenAt ? `Ostatnia pozycja: ${formatDate(device.lastSeenAt)}` : `Dodano: ${formatDate(device.createdAt)}`;
+      const revoke = document.createElement("button");
+      revoke.type = "button";
+      revoke.className = "secondary";
+      revoke.textContent = "Odłącz";
+      revoke.addEventListener("click", async () => {
+        if (!confirm(`Odłączyć urządzenie „${device.name}”? Przestanie wysyłać lokalizację.`)) return;
+        const result = await fetch("/.netlify/functions/devices", {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ deviceId: device.id })
+        });
+        if (result.ok) {
+          await loadDevices();
+          await loadLocations();
+        } else {
+          alert("Nie udało się odłączyć urządzenia.");
+        }
+      });
+      details.append(name, meta);
+      row.append(details, revoke);
+      devicesEl.append(row);
+    }
+  } catch (error) {
+    devicesEl.textContent = error.message;
+  }
+}
+
+async function createInvite() {
+  inviteButton.disabled = true;
+  inviteButton.textContent = "Tworzę zaproszenie…";
+  try {
+    const response = await fetch("/.netlify/functions/devices", {
+      method: "POST", headers: { Authorization: `Bearer ${token}` }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Nie udało się utworzyć zaproszenia.");
+    const url = new URL("/", location.origin);
+    url.searchParams.set("join", data.token);
+    inviteOutput.hidden = false;
+    inviteOutput.querySelector(".invite-link").textContent = url.href;
+    inviteOutput.querySelector(".invite-copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(url.href);
+        inviteOutput.querySelector(".invite-copy").textContent = "Skopiowano link";
+      } catch {
+        inviteOutput.querySelector(".invite-link").focus?.();
+      }
+    };
+    if (window.QRCode?.toCanvas) {
+      await QRCode.toCanvas(inviteCanvas, url.href, { width: 220, margin: 1, errorCorrectionLevel: "M" });
+      inviteCanvas.hidden = false;
+    } else {
+      inviteCanvas.hidden = true;
+    }
+    inviteOutput.querySelector(".invite-expiry").textContent = `Link ważny do ${formatDate(data.expiresAt)} i można go wykorzystać tylko raz.`;
+  } catch (error) {
+    inviteOutput.hidden = false;
+    inviteOutput.querySelector(".invite-link").textContent = error.message;
+    inviteCanvas.hidden = true;
+  } finally {
+    inviteButton.disabled = false;
+    inviteButton.textContent = "Utwórz kod QR";
+  }
+}
+
+async function sendPwaPosition(position) {
+  const deviceToken = localStorage.getItem("gps_device_token");
+  if (!deviceToken) return;
+  const now = Date.now();
+  if (now - lastPwaSendAt < 15000) return;
+  lastPwaSendAt = now;
+  try {
+    const response = await fetch("/.netlify/functions/pwa-location", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${deviceToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        lat: position.coords.latitude, lon: position.coords.longitude,
+        accuracy: position.coords.accuracy, altitude: position.coords.altitude
+      })
+    });
+    if (response.status === 401) {
+      localStorage.removeItem("gps_device_token");
+      stopPwaSharing();
+      senderStatus.textContent = "To urządzenie zostało odłączone przez administratora.";
+      return;
+    }
+    if (!response.ok) throw new Error("Nie udało się wysłać pozycji.");
+    senderStatus.textContent = `Udostępniasz lokalizację. Ostatnia aktualizacja: ${formatDate(now)} (dokładność ${Math.round(position.coords.accuracy)} m).`;
+  } catch {
+    senderStatus.textContent = "Brak połączenia. Spróbuję wysłać lokalizację przy kolejnej aktualizacji GPS.";
+  }
+}
+
+function startPwaSharing() {
+  if (!navigator.geolocation) {
+    senderStatus.textContent = "Ta przeglądarka nie obsługuje lokalizacji.";
+    return;
+  }
+  if (senderWatchId !== null) return;
+  localStorage.setItem("gps_sharing_enabled", "true");
+  senderButton.textContent = "Zatrzymaj udostępnianie";
+  senderStatus.textContent = "Oczekuję na pozycję GPS…";
+  senderWatchId = navigator.geolocation.watchPosition(sendPwaPosition, (error) => {
+    const messages = {
+      1: "Brak zgody na lokalizację. Zezwól stronie na dostęp do GPS.",
+      2: "Telefon nie może ustalić pozycji. Spróbuj ponownie na zewnątrz.",
+      3: "Ustalanie pozycji trwa zbyt długo. Nadal czekam na GPS."
+    };
+    senderStatus.textContent = messages[error.code] || "Nie udało się odczytać GPS.";
+  }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+}
+
+function stopPwaSharing() {
+  if (senderWatchId !== null) navigator.geolocation.clearWatch(senderWatchId);
+  senderWatchId = null;
+  localStorage.setItem("gps_sharing_enabled", "false");
+  if (senderButton) senderButton.textContent = "Wznów udostępnianie";
+  if (senderStatus) senderStatus.textContent = "Udostępnianie jest zatrzymane na tym telefonie.";
+}
+
+inviteButton?.addEventListener("click", createInvite);
+senderButton?.addEventListener("click", () => {
+  if (senderWatchId !== null) stopPwaSharing();
+  else startPwaSharing();
+});
+
+if (joinForm) {
+  const queryToken = new URLSearchParams(location.search).get("join") || "";
+  if (queryToken) {
+    joinPanel.hidden = false;
+    login.hidden = true;
+    app.hidden = true;
+    joinTokenInput.value = queryToken;
+  } else if (localStorage.getItem("gps_device_token")) {
+    senderPanel.hidden = false;
+    login.hidden = true;
+    app.hidden = true;
+    if (localStorage.getItem("gps_sharing_enabled") === "true") startPwaSharing();
+    else senderButton.textContent = "Wznów udostępnianie";
+  }
+  joinForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = joinForm.querySelector("button[type=submit]");
+    button.disabled = true;
+    joinError.textContent = "Dołączam do grupy…";
+    try {
+      const response = await fetch("/.netlify/functions/join", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: joinTokenInput.value, name: joinForm.querySelector("#join-name").value })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Nie udało się dołączyć.");
+      localStorage.setItem("gps_device_token", data.deviceToken);
+      localStorage.setItem("gps_sharing_enabled", "true");
+      history.replaceState({}, "", "/");
+      joinPanel.hidden = true;
+      senderPanel.hidden = false;
+      startPwaSharing();
+    } catch (error) {
+      joinError.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js")
     .then((registration) => { serviceWorkerRegistration = registration; })
@@ -352,6 +557,7 @@ if ("serviceWorker" in navigator) {
 if (token) {
   showApp();
   loadLocations();
+  loadDevices();
   pollHandle = setInterval(loadLocations, 30000);
   if (proximityEnabled) startGeolocation();
 }

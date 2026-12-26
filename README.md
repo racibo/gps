@@ -1,55 +1,37 @@
 # GPS — prywatne udostępnianie lokalizacji
 
-Pierwsza wersja serwisu do odbierania pozycji z aplikacji OwnTracks i wyświetlania ich na prywatnej mapie.
+Serwis do udostępniania bieżącej lokalizacji z telefonów znajomych na prywatnej mapie.
 
-## Co zawiera MVP
+## Dołączanie telefonu — podstawowa metoda (PWA)
 
-- odbiór lokalizacji OwnTracks w trybie HTTP,
-- zapis ostatniej pozycji każdego urządzenia w Netlify Blobs,
-- prywatny odczyt pozycji po tokenie,
-- mapa Leaflet + OpenStreetMap,
-- prosty interfejs PWA.
+1. Administrator otwiera mapę i loguje się swoim tokenem `VIEWER_TOKEN`.
+2. W panelu „Dodaj telefon przez QR” tworzy zaproszenie.
+3. Znajomy skanuje kod QR lub otwiera link, wpisuje nazwę telefonu i naciska „Dołącz i udostępniaj lokalizację”.
+4. Telefon prosi o zgodę na lokalizację i zaczyna wysyłać pozycję do mapy.
 
-To jest wersja testowa dla jednego zaufanego zestawu danych logowania. Nie udostępniaj tokenów ani haseł. Przed zapraszaniem znajomych trzeba dodać indywidualne konta/klucze, zarządzanie dostępem i możliwość odwoływania zaproszeń.
+Zaproszenie jest jednorazowe i wygasa po 24 godzinach. Każdy telefon otrzymuje osobny losowy token. Administrator może go odłączyć w sekcji „Dodane telefony”; odłączenie unieważnia token i usuwa ostatnią pozycję tego telefonu.
 
 ## Wdrożenie w Netlify
 
-1. Zaimportuj repozytorium `racibo/gps` z GitHub.
-2. Ustaw:
-   - Build command: puste
-   - Publish directory: `.`
-3. W Netlify → Site configuration → Environment variables dodaj:
-   - `OWNTRACKS_USER` — login dla OwnTracks
-   - `OWNTRACKS_PASSWORD` — długie, losowe hasło dla OwnTracks
-   - `VIEWER_TOKEN` — osobny, długi, losowy token do otwierania mapy
-4. Wdróż ponownie po dodaniu zmiennych.
+- Build command: puste
+- Publish directory: `public`
+- Functions directory: `netlify/functions`
 
-Netlify Functions są w `netlify/functions`, a dane są przechowywane w Netlify Blobs.
+Wymagane zmienne środowiskowe:
+- `VIEWER_TOKEN` — prywatny token administratora do mapy i zarządzania urządzeniami.
+- `OWNTRACKS_USER` i `OWNTRACKS_PASSWORD` — dane logowania dla dotychczasowego odbiornika OwnTracks (opcjonalna metoda rozszerzona).
 
-## Konfiguracja OwnTracks
+Po zmianie zmiennych lub kodu funkcji wykonaj deploy. Dane lokalizacji i uprawnienia urządzeń są przechowywane w Netlify Blobs.
 
-Po wdrożeniu wpisz w OwnTracks → Preferences → Connection → HTTP:
+## Ograniczenia i prywatność
 
-- Mode: HTTP
-- URL: `https://TWOJA-DOMENA/.netlify/functions/owntracks`
-- Device ID: np. `redfin`
-- Tracker ID: `in`
-- Username: wartość `OWNTRACKS_USER`
-- Password: wartość `OWNTRACKS_PASSWORD`
-
-TLS/HTTPS zapewnia adres Netlify. Nie instaluj certyfikatów klienta ani własnego CA.
-
-## Otwieranie mapy
-
-Otwórz adres strony i wpisz wartość `VIEWER_TOKEN`. Token jest przechowywany tylko w bieżącej karcie przeglądarki (sessionStorage).
-
-## Ważne ograniczenia
-
-- OwnTracks/Android może opóźniać raportowanie w tle przez oszczędzanie baterii i ograniczenia systemu.
-- Pierwsza wersja zapisuje ostatnią pozycję na urządzenie, nie pełną historię tras.
-- Wspólny token mapy nie jest docelowym modelem dla grupy znajomych. Przed szerszym użyciem dodamy osobne konta i uprawnienia.
-- Mapa wymaga internetu; podkład pochodzi z OpenStreetMap i jest odpowiednio oznaczony.
-- Nie traktuj tej wersji jako systemu ratunkowego ani narzędzia do monitorowania bez wiedzy i zgody uczestników.
+- PWA wysyła lokalizację, gdy strona jest uruchomiona i ma dostęp do GPS. Android może ograniczyć aktualizacje po zablokowaniu ekranu lub zamknięciu przeglądarki; nie jest to niezawodne śledzenie w tle.
+- Użytkownik może zatrzymać udostępnianie na swoim telefonie. Administrator może odłączyć urządzenie.
+- Mapa pokazuje ostatnią odebraną pozycję, nie pełną historię trasy.
+- Wszyscy użytkownicy widzący tę prywatną mapę widzą pozycje wszystkich dodanych urządzeń.
+- Link zaproszenia należy przekazać wyłącznie właściwej osobie. Każdy, kto go otrzyma, może wykorzystać go jako pierwszy.
+- Obecny endpoint OwnTracks zachowuje dotychczasowe wspólne dane logowania administratora. Nie należy przekazywać ich znajomym; podstawowym sposobem dodawania znajomych jest PWA i indywidualny token urządzenia.
+- Serwis nie jest narzędziem ratunkowym ani do monitorowania kogokolwiek bez jego wiedzy i zgody.
 
 ## Lokalny rozwój
 
