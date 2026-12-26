@@ -72,7 +72,8 @@ function deviceLabel(item) {
 }
 
 function updateIgnoreOptions(locations) {
-  const previous = ignoreDevice.value || savedIgnore;
+  const previous = ignoreDevice.dataset.initialized === "true" ? ignoreDevice.value : savedIgnore;
+  ignoreDevice.dataset.initialized = "true";
   ignoreDevice.replaceChildren();
   const defaultOption = document.createElement("option");
   defaultOption.value = "";
