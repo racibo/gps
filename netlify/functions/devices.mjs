@@ -36,6 +36,19 @@ export default async (request) => {
       });
       return json({ token: inviteToken, expiresAt: now + 24 * 60 * 60 * 1000 });
     }
+    if (request.method === "PATCH") {
+      const body = await request.json().catch(() => ({}));
+      const id = String(body.deviceId || "");
+      const name = String(body.name || "").trim();
+      if (!/^[a-f0-9-]{36}$/i.test(id)) return json({ error: "Nieprawidłowe urządzenie." }, 400);
+      if (!name || name.length > 48) return json({ error: "Nazwa musi mieć od 1 do 48 znaków." }, 400);
+      const device = await db.get("device:" + id, { type: "json" });
+      if (!device || device.revokedAt) return json({ error: "Urządzenie nie istnieje." }, 404);
+      device.name = name;
+      device.updatedAt = Date.now();
+      await db.setJSON("device:" + id, device);
+      return json({ ok: true, id, name });
+    }
     if (request.method === "DELETE") {
       const body = await request.json().catch(() => ({}));
       const id = String(body.deviceId || "");
