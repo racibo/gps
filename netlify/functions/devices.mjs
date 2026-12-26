@@ -13,7 +13,8 @@ function safeEqual(a, b) {
 }
 function isAdmin(request) {
   const expected = process.env.VIEWER_TOKEN || "";
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer /, "");
+  const authorization = request.headers.get("authorization") || "";
+  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   return Boolean(expected && safeEqual(supplied, expected));
 }
 export default async (request) => {
