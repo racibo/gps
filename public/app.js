@@ -126,10 +126,10 @@ function updateProximityStatus(message) {
     proximityStatus.textContent = "Alerty są wyłączone.";
   } else if (nearMeEnabled && !("geolocation" in navigator)) {
     proximityStatus.textContent = "Ta przeglądarka nie udostępnia lokalizacji.";
-  } else if (!myPosition) {
+  } else if (nearMeEnabled && !myPosition) {
     proximityStatus.textContent = "Oczekiwanie na pozycję Twojego telefonu…";
   } else {
-    proximityStatus.textContent = "Alerty aktywne. Sprawdzam bliskość urządzeń.";
+    proximityStatus.textContent = "Aktywne alerty: " + [nearMeEnabled && "blisko mnie", atPlacesEnabled && "blisko zapisanych miejsc", leavePlacesEnabled && "opuszczenie miejsc"].filter(Boolean).join(", ") + ".";
   }
 }
 
@@ -240,7 +240,7 @@ function stopGeolocation() {
 }
 
 async function enableProximity() {
-  if (!("geolocation" in navigator)) {
+  if (nearMeEnabled && !("geolocation" in navigator)) {
     updateProximityStatus("Ta przeglądarka nie obsługuje lokalizacji.");
     return;
   }
@@ -257,7 +257,8 @@ async function enableProximity() {
   proximityEnabled = true;
   localStorage.setItem("gps_proximity_enabled", "true");
   proximityButton.textContent = "Wyłącz alerty";
-  startGeolocation();
+  if (nearMeEnabled) startGeolocation();
+  else updateProximityStatus();
 }
 
 function disableProximity() {
@@ -265,7 +266,7 @@ function disableProximity() {
   localStorage.setItem("gps_proximity_enabled", "false");
   alertedDevices.clear();
   stopGeolocation();
-  proximityButton.textContent = "Włącz alerty w pobliżu";
+  proximityButton.textContent = "Włącz alerty lokalizacyjne";
   updateProximityStatus();
 }
 
@@ -371,7 +372,14 @@ document.querySelector("#logout").addEventListener("click", () => {
   showLogin();
 });
 
-alertNearMe.checked = nearMeEnabled;\nalertAtPlaces.checked = atPlacesEnabled;\nalertLeavePlaces.checked = leavePlacesEnabled;\n[alertNearMe, alertAtPlaces, alertLeavePlaces].forEach((el) => el.addEventListener("change", saveAlertPreferences));\nplaceAdd.addEventListener("click", addCurrentPlace);\nrenderTrackedPlaces();\n\nproximityButton.addEventListener("click", () => {
+alertNearMe.checked = nearMeEnabled;
+alertAtPlaces.checked = atPlacesEnabled;
+alertLeavePlaces.checked = leavePlacesEnabled;
+[alertNearMe, alertAtPlaces, alertLeavePlaces].forEach((el) => el.addEventListener("change", saveAlertPreferences));
+placeAdd.addEventListener("click", addCurrentPlace);
+renderTrackedPlaces();
+
+proximityButton.addEventListener("click", () => {
   if (proximityEnabled) disableProximity();
   else enableProximity();
 });
@@ -461,7 +469,8 @@ function addCurrentPlace() {
   }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
   setTimeout(() => { placeAdd.disabled = false; placeAdd.textContent = "Zapisz moją aktualną lokalizację"; }, 1200);
 }
-\nasync function loadDevices() {
+
+async function loadDevices() {
   if (!token || !devicesEl) return;
   try {
     const response = await fetch("/.netlify/functions/devices", {
@@ -670,7 +679,7 @@ if (token) {
   loadLocations();
   loadDevices();
   pollHandle = setInterval(loadLocations, 30000);
-  if (proximityEnabled) startGeolocation();
+  if (proximityEnabled && nearMeEnabled) startGeolocation();
 }
-proximityButton.textContent = proximityEnabled ? "Wyłącz alerty" : "Włącz alerty w pobliżu";
+proximityButton.textContent = proximityEnabled ? "Wyłącz alerty lokalizacyjne" : "Włącz alerty lokalizacyjne";
 updateProximityStatus();
