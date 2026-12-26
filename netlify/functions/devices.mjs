@@ -44,6 +44,7 @@ export default async (request) => {
       device.revokedAt = Date.now();
       await db.setJSON("device:" + id, device);
       await db.delete("token:" + device.tokenHash);
+      await getStore("gps-locations").delete("location:pwa:" + id);
       return json({ ok: true });
     }
     return json({ error: "Niedozwolona metoda." }, 405);
