@@ -548,7 +548,8 @@ if (joinForm) {
     }
   });
 }
-\nif ("serviceWorker" in navigator) {
+
+if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js")
     .then((registration) => { serviceWorkerRegistration = registration; })
     .catch(() => {});
