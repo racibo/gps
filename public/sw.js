@@ -1,4 +1,4 @@
-const CACHE = "racibo-gps-v2";
+const CACHE = "racibo-gps-v3";
 const SHELL = ["/", "/index.html", "/style.css", "/app.js", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
