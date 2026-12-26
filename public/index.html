@@ -58,7 +58,7 @@
       </div>
       <div class="layout">
         <aside>
-          <h2>Urządzenia</h2>
+          <h2>Śledzone urządzenia</h2><p class="hint">Pozycja, nazwa i zarządzanie telefonem w jednym miejscu.</p>
           <div id="people" class="people"></div>
 
           <section class="proximity-panel device-panel" aria-labelledby="devices-title">
@@ -71,8 +71,8 @@
               <button class="secondary invite-copy" type="button">Kopiuj link</button>
               <small class="invite-expiry"></small>
             </div>
-            <h3>Dodane telefony</h3>
-            <div id="managed-devices" class="managed-devices"><p class="hint">Ładowanie…</p></div>
+            <h3 hidden>Dodane telefony</h3>
+            <div id="managed-devices" class="managed-devices" hidden><p class="hint">Ładowanie…</p></div>
           </section>
 
           <section class="proximity-panel" aria-labelledby="proximity-title">
@@ -84,10 +84,10 @@
               <option value="250">250 m</option><option value="500">500 m</option>
               <option value="1000">1 km</option><option value="2000">2 km</option><option value="5000">5 km</option>
             </select>
-            <label for="ignore-device">Pomiń moje urządzenie</label>
+            <div hidden><label for="ignore-device">Pomiń moje urządzenie</label>
             <select id="ignore-device"><option value="">Nie pomijaj żadnego</option></select>
-            <hr>
-            <label class="check-row"><input id="alert-at-places" type="checkbox" checked> Ktoś jest blisko ustalonej lokalizacji</label>
+            </div><hr>
+            <div hidden><label class="check-row"><input id="alert-at-places" type="checkbox" checked> Ktoś jest blisko ustalonej lokalizacji</label>
             <label class="check-row"><input id="alert-leave-places" type="checkbox" checked> Ktoś opuszcza ustaloną lokalizację</label>
             <label for="place-name">Nazwa nowej lokalizacji</label>
             <input id="place-name" maxlength="48" placeholder="Np. Dom, praca, szkoła">
@@ -98,9 +98,9 @@
               <option value="2000">2 km</option><option value="5000">5 km</option>
             </select>
             <button id="place-add" class="secondary" type="button">Zapisz moją aktualną lokalizację</button>
-            <div id="tracked-places" class="managed-devices"></div>
+            <div id="tracked-places" class="managed-devices"></div></div><div id="zones-editor"><h3>Dodaj lub edytuj lokalizację</h3><label for="zone-name">Nazwa</label><input id="zone-name" maxlength="80" placeholder="Np. Dom rodziców"><label for="zone-address">Adres lub opis (opcjonalnie)</label><input id="zone-address" maxlength="160" placeholder="Np. ul. Długa 10, Gdańsk"><div class="managed-device-actions"><button type="button" class="secondary" id="zone-map">Wskaż na mapie</button><button type="button" class="secondary" id="zone-gps">Moja pozycja</button></div><p id="zone-position" class="hint">Nie wybrano punktu.</p><label for="zone-radius">Promień (m)</label><input id="zone-radius" type="number" min="25" max="50000" value="500"><fieldset><legend>Powiadamiaj dla</legend><div id="zone-devices"></div></fieldset><label class="check-row"><input id="zone-enter" type="checkbox" checked> Wejście do strefy</label><label class="check-row"><input id="zone-exit" type="checkbox" checked> Wyjście ze strefy</label><button id="zone-save" type="button">Zapisz lokalizację</button><button id="zone-cancel" class="secondary" type="button" hidden>Anuluj edycję</button><h3>Zapisane lokalizacje</h3><div id="zones-list"></div></div>
             <button id="proximity-enable" type="button">Włącz alerty lokalizacyjne</button>
-            <p class="hint">Lokalizacje zapisują się tylko w tej przeglądarce. Pozycje urządzeń są sprawdzane przy odświeżaniu danych. Alerty wymagają uruchomionej PWA; powiadomienia systemowe wymagają zgody.</p>
+            <div hidden><p class="hint">Lokalizacje zapisują się tylko w tej przeglądarce. Pozycje urządzeń są sprawdzane przy odświeżaniu danych. Alerty wymagają uruchomionej PWA; powiadomienia systemowe wymagają zgody.</p></div><p class="hint">Ustawienia zapisują się w tej przeglądarce. Alerty działają podczas aktywnej PWA; wymagają zgody na powiadomienia.</p>
           </section>
 
           <button id="logout" class="secondary logout" type="button">Wyloguj</button>
