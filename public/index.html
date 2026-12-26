@@ -23,10 +23,10 @@
   <main>
     <section id="login" class="login-panel">
       <h2>Dostęp do mapy</h2>
-      <p>Wpisz prywatny token dostępu otrzymany od administratora.</p>
+      <p>Ten dostęp jest przeznaczony wyłącznie dla administratora mapy. Wpisz jego prywatny klucz dostępu (VIEWER_TOKEN). Osoby dołączające telefon przez kod QR nie wpisują żadnego tokenu ani hasła.</p>
       <form id="login-form">
-        <label for="token">Token</label>
-        <input id="token" type="password" autocomplete="current-password" required>
+        <label for="token">Klucz dostępu administratora</label>
+        <input id="token" type="password" autocomplete="current-password" placeholder="Wpisz klucz administratora" required>
         <button type="submit">Otwórz mapę</button>
       </form>
       <p id="login-error" class="error" role="status"></p>
@@ -63,7 +63,7 @@
 
           <section class="proximity-panel device-panel" aria-labelledby="devices-title">
             <h2 id="devices-title">Dodaj telefon przez QR</h2>
-            <p class="hint">Utwórz jednorazowy link. Znajomy skanuje kod, wpisuje nazwę telefonu i wyraża zgodę na udostępnianie.</p>
+            <p class="hint">Utwórz jednorazowe zaproszenie. Znajomy skanuje kod, nadaje telefonowi nazwę i zezwala na udostępnianie lokalizacji. Nie musi znać ani wpisywać klucza administratora.</p>
             <button id="invite-create" type="button">Utwórz kod QR</button>
             <div id="invite-output" class="invite-output" hidden>
               <div id="invite-qr" class="invite-qr" hidden aria-label="Kod QR zaproszenia"></div>
