@@ -431,11 +431,20 @@ async function createInvite() {
         inviteOutput.querySelector(".invite-link").focus?.();
       }
     };
-    if (window.QRCode?.toCanvas) {
-      await QRCode.toCanvas(inviteCanvas, url.href, { width: 220, margin: 1, errorCorrectionLevel: "M" });
+    inviteCanvas.replaceChildren();
+    if (typeof window.QRCode === "function") {
+      new window.QRCode(inviteCanvas, {
+        text: url.href,
+        width: 220,
+        height: 220,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: window.QRCode.CorrectLevel.M
+      });
       inviteCanvas.hidden = false;
     } else {
       inviteCanvas.hidden = true;
+      throw new Error("Nie udało się załadować generatora QR. Odśwież stronę i spróbuj ponownie.");
     }
     inviteOutput.querySelector(".invite-expiry").textContent = `Link ważny do ${formatDate(data.expiresAt)} i można go wykorzystać tylko raz.`;
   } catch (error) {
