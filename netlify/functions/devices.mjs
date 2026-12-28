@@ -55,9 +55,8 @@ export default async (request) => {
       if (!/^[a-f0-9-]{36}$/i.test(id)) return json({ error: "Nieprawidłowe urządzenie." }, 400);
       const device = await db.get("device:" + id, { type: "json" });
       if (!device || device.revokedAt) return json({ error: "Urządzenie nie istnieje." }, 404);
-      device.revokedAt = Date.now();
-      await db.setJSON("device:" + id, device);
       await db.delete("token:" + device.tokenHash);
+      await db.delete("device:" + id);
       await getStore("gps-locations").delete("location:pwa:" + id);
       return json({ ok: true });
     }
