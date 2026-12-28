@@ -160,7 +160,7 @@ function notifyNearby(item, distance) {
   proximityStatus.textContent = `${title}: ${body}`;
 }
 
-function notifyPlace(item, place, distance, leaving = false) { const key=deviceKey(item),prefs=getDeviceAlertSettings(key); if(!prefs.enabled||!prefs.places||personAlertPrefs[key]===false||prefs.notify==="off"||place.notify==="off")return; const title=leaving?"Opuszczenie lokalizacji":"Wejście w okolicę lokalizacji"; const body=formatAlertMessage(item,place.name,leaving?"opuszcza":"jest w okolicy"); if(prefs.notify==="system"&&place.notify!=="inapp")sendAlert(title,body,`place-${place.id}-${key}`); proximityStatus.textContent=`${title}: ${body}`; }
+function notifyPlace(item, place, distance, leaving = false) { const key=deviceKey(item),prefs=getDeviceAlertSettings(key); if(!prefs.enabled||!prefs.places||prefs.notify==="off"||place.notify==="off")return; const title=leaving?"Opuszczenie lokalizacji":"Wejście w okolicę lokalizacji"; const body=formatAlertMessage(item,place.name,leaving?"opuszcza":"jest w okolicy"); if(prefs.notify==="system"&&place.notify!=="inapp")sendAlert(title,body,`place-${place.id}-${key}`); proximityStatus.textContent=`${title}: ${body}`; }
 
 function evaluateProximity(locations = latestLocations) {
   if (!proximityEnabled) return;
