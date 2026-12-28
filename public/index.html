@@ -65,13 +65,17 @@
           <section class="proximity-panel settings-section">
             <h2>Śledzone urządzenia</h2>
             <div id="people-settings" class="managed-devices"><p class="hint">Ładowanie…</p></div>
-            <h2 class="places-heading">Śledzone miejsca</h2>
-            <div id="zones-list" class="managed-devices"></div>
-            <p id="proximity-status" class="proximity-status" role="status">Powiadomienia są wyłączone.</p>
-            <button id="proximity-enable" type="button">Włącz powiadomienia aplikacji</button>
-            <label for="alert-message-template">Treść powiadomienia</label>
-            <textarea id="alert-message-template" rows="2" maxlength="180" placeholder="{name} jest teraz w okolicy {place}"></textarea>
-            <p class="hint">Znaczniki: {name} — osoba, {place} — miejsce, {event} — zdarzenie.</p>
+            <details id="places-settings-disclosure" class="places-disclosure">
+              <summary class="places-heading">Śledzone miejsca</summary>
+              <div id="zones-list" class="managed-devices"></div>
+              <div class="place-alert-settings">
+                <p id="proximity-status" class="proximity-status" role="status">Aktywne alerty: blisko zapisanych miejsc, opuszczenie miejsc.</p>
+                <button id="proximity-enable" type="button">Włącz powiadomienia aplikacji</button>
+                <label for="alert-message-template">Treść powiadomienia</label>
+                <textarea id="alert-message-template" rows="2" maxlength="180" placeholder="{name} jest teraz w okolicy {place}"></textarea>
+                <p class="hint">Znaczniki: {name} — osoba, {place} — miejsce, {event} — zdarzenie.</p>
+              </div>
+            </details>
           </section>
 
           <section class="proximity-panel add-section">
