@@ -125,3 +125,12 @@ a { color: #91caff; }
  #app .compact-actions { gap: 3px; }
  #app .compact-actions .icon-action { width: 29px; height: 29px; min-width: 29px; }
 }
+
+
+/* Inline notification preferences in the unified tracking lists. */
+#app .inline-settings { grid-column: 1 / -1; min-width: 0; margin-top: 7px; padding: 9px; border: 1px solid #3b586b; border-radius: 9px; background: #10202c; }
+#app .inline-settings .check-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: .78rem; }
+#app .inline-settings .check-row input { width: 17px; height: 17px; flex: 0 0 auto; margin: 0; }
+#app .inline-settings label:not(.check-row) { margin: 9px 0 4px; font-size: .76rem; }
+#app .inline-settings select { padding: 8px; font-size: .82rem; }
+#app .compact-item > #zones-editor-panel { grid-column: 1 / -1; width: 100%; margin: 7px 0 0; }

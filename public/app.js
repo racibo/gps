@@ -152,55 +152,41 @@ function formatAlertMessage(item, place, eventName) {
   return template.replaceAll("{name}", deviceLabel(item)).replaceAll("{place}", place || "Twojej lokalizacji").replaceAll("{event}", eventName || "blisko");
 }
 function notifyNearby(item, distance) {
+  const key=deviceKey(item),prefs=getDeviceAlertSettings(key);
+  if(!prefs.enabled||prefs.notify==="off")return;
   const title = "Powiadomienie lokalizacyjne";
   const body = formatAlertMessage(item, "Ciebie", "blisko mnie");
-  sendAlert(title, body, `nearby-${deviceKey(item)}`);
+  if(prefs.notify==="system")sendAlert(title, body, `nearby-${key}`);
   proximityStatus.textContent = `${title}: ${body}`;
 }
 
-function notifyPlace(item, place, distance, leaving = false) { const key=deviceKey(item); if(personAlertPrefs[key]===false||place.notify==="off")return; const title=leaving?"Opuszczenie lokalizacji":"Wejście w okolicę lokalizacji"; const body=formatAlertMessage(item,place.name,leaving?"opuszcza":"jest w okolicy"); if(place.notify!=="inapp")sendAlert(title,body,`place-${place.id}-${key}`); proximityStatus.textContent=`${title}: ${body}`; }
+function notifyPlace(item, place, distance, leaving = false) { const key=deviceKey(item),prefs=getDeviceAlertSettings(key); if(!prefs.enabled||!prefs.places||prefs.notify==="off"||place.notify==="off")return; const title=leaving?"Opuszczenie lokalizacji":"Wejście w okolicę lokalizacji"; const body=formatAlertMessage(item,place.name,leaving?"opuszcza":"jest w okolicy"); if(prefs.notify==="system"&&place.notify!=="inapp")sendAlert(title,body,`place-${place.id}-${key}`); proximityStatus.textContent=`${title}: ${body}`; }
 
 function evaluateProximity(locations = latestLocations) {
   if (!proximityEnabled) return;
-  const radius = Number(proximityRadius.value);
-  const ignored = ignoreDevice.value;
-  const now = Date.now();
-  const currentlyInside = new Set();
-
+  const ignored = ignoreDevice.value, now = Date.now(), currentlyInside = new Set();
   for (const item of locations) {
-    const key = deviceKey(item);
-    if (key === ignored || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
+    const key = deviceKey(item), prefs = getDeviceAlertSettings(key);
+    if (!prefs.enabled || key === ignored || !Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
     if (!item.receivedAt || now - item.receivedAt > 10 * 60 * 1000) continue;
-
-    if (personAlertPrefs[key] !== false && nearMeEnabled && myPosition) {
+    if (prefs.nearMe && myPosition) {
       const distance = distanceMeters(myPosition, { lat: item.lat, lon: item.lon });
-      if (distance <= radius) {
+      if (distance <= prefs.radius) {
         currentlyInside.add(key);
-        if (!alertedDevices.has(key)) {
-          alertedDevices.add(key);
-          notifyNearby(item, distance);
-        }
-      } else if (distance > radius * 1.2) alertedDevices.delete(key);
+        if (!alertedDevices.has(key)) { alertedDevices.add(key); notifyNearby(item, distance); }
+      } else if (distance > prefs.radius * 1.2) alertedDevices.delete(key);
     }
-
     for (const place of trackedPlaces.filter(p => !zones.some(z => z.id === p.id))) {
+      if (!prefs.places) continue;
       const distance = distanceMeters(place, { lat: item.lat, lon: item.lon });
-      const inside = distance <= Number(place.radius);
-      const stateKey = `${place.id}:${key}`;
-      const previous = placeStates.get(stateKey);
-      if (previous === undefined) {
-        placeStates.set(stateKey, inside);
-        continue;
-      }
+      const inside = distance <= Number(place.radius), stateKey = `${place.id}:${key}`, previous = placeStates.get(stateKey);
+      if (previous === undefined) { placeStates.set(stateKey, inside); continue; }
       if (inside && !previous && atPlacesEnabled) notifyPlace(item, place, distance, false);
       if (!inside && previous && leavePlacesEnabled) notifyPlace(item, place, distance, true);
       placeStates.set(stateKey, inside);
     }
   }
-
-  for (const key of alertedDevices) {
-    if (!currentlyInside.has(key) && !locations.some((item) => deviceKey(item) === key)) alertedDevices.delete(key);
-  }
+  for (const key of alertedDevices) if (!currentlyInside.has(key) && !locations.some(item => deviceKey(item) === key)) alertedDevices.delete(key);
 }
 
 function startGeolocation() {
@@ -256,7 +242,7 @@ async function enableProximity() {
   proximityEnabled = true;
   localStorage.setItem("gps_proximity_enabled", "true");
   proximityButton.textContent = "Wyłącz alerty";
-  if (nearMeEnabled) startGeolocation();
+  if (hasNearMeAlertDevice()) startGeolocation();
   else updateProximityStatus();
 }
 
@@ -752,25 +738,54 @@ const $ = id => document.getElementById(id);
 let zones = JSON.parse(localStorage.getItem("gps_zones_v2") || "null") || trackedPlaces.map(p => ({...p,address:"",devices:null,enter:true,exit:true}));
 let zonePoint = null, zoneEditing = null, zonePicking = false, zoneMarker = null, managed = [];
 let personAlertPrefs = JSON.parse(localStorage.getItem("gps_person_alerts") || "{}");
+let deviceAlertSettings = JSON.parse(localStorage.getItem("gps_device_alert_settings") || "{}");
+let openDeviceSettings = null;
+const zoneEditorHome = $("zone-add-new").parentNode;
+function getDeviceAlertSettings(key) {
+ const saved=deviceAlertSettings[key]||{};
+ return {enabled:saved.enabled??(personAlertPrefs[key]!==false),nearMe:saved.nearMe??nearMeEnabled,radius:Number(saved.radius)||Number(proximityRadius.value)||1000,places:saved.places!==false,notify:saved.notify||"system"};
+}
+function saveDeviceAlertSettings(key,patch) {
+ deviceAlertSettings[key]={...getDeviceAlertSettings(key),...patch};
+ localStorage.setItem("gps_device_alert_settings",JSON.stringify(deviceAlertSettings));
+ if(proximityEnabled&&hasNearMeAlertDevice())startGeolocation();else if(!hasNearMeAlertDevice())stopGeolocation();
+ alertedDevices.clear();evaluateProximity();
+}
+function hasNearMeAlertDevice() {
+ const keys=new Set([...latestLocations.map(deviceKey),...managed.map(d=>deviceKey({device:"pwa",trackerId:d.id}))]);
+ return [...keys].some(key=>{const p=getDeviceAlertSettings(key);return p.enabled&&p.nearMe;});
+}
+function restoreZoneEditor(){const editor=$("zones-editor-panel");if(editor&&editor.parentNode!==zoneEditorHome){zoneEditorHome.append(editor);editor.open=false;}}
+
 function iconButton(symbol,label,onClick){const b=document.createElement("button");b.type="button";b.className="icon-action secondary";b.textContent=symbol;b.title=label;b.setAttribute("aria-label",label);b.addEventListener("click",onClick);return b;}
 function renderPeopleSettings(){
- const box=$("people-settings");if(!box)return;box.replaceChildren();
+ const box=$("people-settings");if(!box||box.contains(document.activeElement))return;box.replaceChildren();
  const items=new Map();for(const item of latestLocations)items.set(deviceKey(item),item);
  for(const d of managed){const k=deviceKey({device:"pwa",trackerId:d.id});if(![...items.keys()].some(x=>x.endsWith(":"+d.id)||x.endsWith(":"+d.id.slice(0,8))))items.set(k,{device:"pwa",trackerId:d.id,name:d.name});}
  if(!items.size){const p=document.createElement("p");p.className="hint";p.textContent="Nie dodano jeszcze żadnych urządzeń.";box.append(p);return;}
  for(const [key,item] of items){
-  const row=document.createElement("article");row.className="managed-device compact-item";
-  const info=document.createElement("div");const n=document.createElement("strong");n.textContent=deviceLabel(item);
+  const prefs=getDeviceAlertSettings(key),row=document.createElement("article");row.className="managed-device compact-item";
+  const info=document.createElement("div"),n=document.createElement("strong");n.textContent=deviceLabel(item);
   const m=document.createElement("small");m.textContent=item.receivedAt?"Ostatnia pozycja: "+formatDate(item.receivedAt):"Oczekiwanie na pierwszą pozycję";info.append(n,m);
   const actions=document.createElement("div");actions.className="compact-actions";
-  const alert=iconButton(personAlertPrefs[key]===false?"🔕":"🔔",personAlertPrefs[key]===false?"Włącz alerty":"Wyłącz alerty",()=>{personAlertPrefs[key]=personAlertPrefs[key]===false;localStorage.setItem("gps_person_alerts",JSON.stringify(personAlertPrefs));renderPeopleSettings();});
-  actions.append(alert);
+  actions.append(iconButton("🔔","Ustawienia powiadomień",()=>{openDeviceSettings=openDeviceSettings===key?null:key;renderPeopleSettings();}));
   const d=managed.find(x=>key.endsWith(":"+x.id)||key.endsWith(":"+x.id.slice(0,8)));
   if(d){
    actions.append(iconButton("✎","Zmień nazwę",()=>{const input=document.createElement("input");input.type="text";input.maxLength=48;input.value=d.name;input.setAttribute("aria-label","Nowa nazwa urządzenia");info.replaceChildren(input);actions.replaceChildren(iconButton("✓","Zapisz nazwę",async()=>{const value=input.value.trim();if(!value||value.length>48){window.alert("Nazwa musi mieć od 1 do 48 znaków.");return;}if(value===d.name){renderPeopleSettings();return;}const response=await fetch("/.netlify/functions/devices",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id,name:value})});if(!response.ok){window.alert("Nie udało się zmienić nazwy.");return;}await loadDevices();await loadLocations();}),iconButton("↶","Anuluj",renderPeopleSettings));input.focus();}));
    actions.append(iconButton("×","Usuń urządzenie",async()=>{if(!confirm("Usunąć urządzenie „"+d.name+"” wraz z dostępem?"))return;const r=await fetch("/.netlify/functions/devices",{method:"DELETE",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id})});if(r.ok){await loadDevices();await loadLocations();}else window.alert("Nie udało się usunąć urządzenia.");}));
   }
-  row.append(info,actions);box.append(row);
+  row.append(info,actions);
+  if(openDeviceSettings===key){
+   const panel=document.createElement("div");panel.className="inline-settings";
+   const enabled=document.createElement("label");enabled.className="check-row";const enabledInput=document.createElement("input");enabledInput.type="checkbox";enabledInput.checked=prefs.enabled;enabled.append(enabledInput,"Powiadomienia dla tego urządzenia");enabledInput.addEventListener("change",()=>saveDeviceAlertSettings(key,{enabled:enabledInput.checked}));
+   const near=document.createElement("label");near.className="check-row";const nearInput=document.createElement("input");nearInput.type="checkbox";nearInput.checked=prefs.nearMe;near.append(nearInput,"Powiadom, gdy urządzenie zbliży się do mnie");nearInput.addEventListener("change",()=>saveDeviceAlertSettings(key,{nearMe:nearInput.checked}));
+   const radiusLabel=document.createElement("label");radiusLabel.textContent="Promień blisko mnie";const radius=document.createElement("select");for(const value of [100,250,500,1000,2000,5000]){const o=document.createElement("option");o.value=String(value);o.textContent=value>=1000?(value/1000)+" km":value+" m";radius.append(o);}radius.value=String([100,250,500,1000,2000,5000].includes(prefs.radius)?prefs.radius:1000);radius.disabled=!prefs.nearMe;radius.addEventListener("change",()=>saveDeviceAlertSettings(key,{radius:Number(radius.value)}));
+   const places=document.createElement("label");places.className="check-row";const placesInput=document.createElement("input");placesInput.type="checkbox";placesInput.checked=prefs.places;places.append(placesInput,"Powiadomienia przy śledzonych miejscach");placesInput.addEventListener("change",()=>saveDeviceAlertSettings(key,{places:placesInput.checked}));
+   const notifyLabel=document.createElement("label");notifyLabel.textContent="Sposób powiadomienia";const notify=document.createElement("select");notify.innerHTML='<option value="system">Wyskakujące powiadomienie telefonu</option><option value="inapp">Tylko komunikat na stronie</option><option value="off">Bez powiadomień</option>';notify.value=prefs.notify;notify.addEventListener("change",()=>saveDeviceAlertSettings(key,{notify:notify.value}));
+   panel.append(enabled,near,radiusLabel,radius,places,notifyLabel,notify);row.append(panel);
+   nearInput.addEventListener("change",()=>{radius.disabled=!nearInput.checked;});
+  }
+  box.append(row);
  }
 }
 const managedByKey = new Map();
@@ -792,7 +807,7 @@ if(map)initZoneMap();
 const originalShowApp=showApp;
 showApp=function(){originalShowApp();initZoneMap();renderZones();};
 $("zone-gps").onclick=()=>navigator.geolocation.getCurrentPosition(p=>setZonePoint(p.coords.latitude,p.coords.longitude),e=>{$("zone-position").textContent="Nie udało się pobrać GPS: "+e.message;},{enableHighAccuracy:true,timeout:20000});
-function resetZone(){zoneEditing=null;zonePoint=null;zonePicking=false;$("zone-name").value="";$("zone-address").value="";$("zone-radius").value=500;$("zone-enter").checked=true;$("zone-exit").checked=true;$("zone-notify").value="system";$("zone-position").textContent="Nie wybrano punktu.";$("zone-cancel").hidden=true;zoneMarker?.remove();zoneMarker=null;zoneDevices();}
+function resetZone(){zoneEditing=null;zonePoint=null;zonePicking=false;$("zone-name").value="";$("zone-address").value="";$("zone-radius").value=500;$("zone-enter").checked=true;$("zone-exit").checked=true;$("zone-notify").value="system";$("zone-position").textContent="Nie wybrano punktu.";$("zone-cancel").hidden=true;zoneMarker?.remove();zoneMarker=null;zoneDevices();restoreZoneEditor();}
 $("zone-cancel").onclick=resetZone;
 $("zone-save").onclick=()=>{const name=$("zone-name").value.trim(),radius=Number($("zone-radius").value);const all=$("zone-devices").querySelector('input[value="*"]').checked;const devices=[...$("zone-devices").querySelectorAll('input:checked')].map(c=>c.value).filter(v=>v!=="*");if(!name||!zonePoint||!Number.isFinite(radius)||radius<25||radius>50000||(!all&&!devices.length)){ $("zone-position").textContent="Podaj nazwę, punkt, promień 25–50000 m i wybierz urządzenie.";return;}const z={id:zoneEditing||crypto.randomUUID(),name,address:$("zone-address").value.trim(),...zonePoint,radius,devices:all?null:devices,enter:$("zone-enter").checked,exit:$("zone-exit").checked,notify:$("zone-notify").value};zones=zones.filter(p=>p.id!==z.id);zones.push(z);saveZones();trackedPlaces=trackedPlaces.filter(p=>p.id!==z.id);localStorage.setItem("gps_tracked_places",JSON.stringify(trackedPlaces));zoneStates.clear();resetZone();renderZones();};
 function renderZones(){
@@ -813,14 +828,15 @@ function renderZones(){
   const d=document.createElement("div");const n=document.createElement("strong");n.textContent=z.name;
   const m=document.createElement("small");m.textContent=[z.address,z.radius+" m",z.devices===null?"Wszystkie urządzenia":(z.devices||[]).map(k=>deviceLabel(latestLocations.find(x=>deviceKey(x)===k)||managed.map(x=>({device:"pwa",trackerId:x.id,name:x.name})).find(x=>deviceKey(x)===k)||{device:k,trackerId:""})).join(", "),[z.enter&&"wejście",z.exit&&"wyjście"].filter(Boolean).join(" / "),z.notify==="inapp"?"komunikat w aplikacji":z.notify==="off"?"bez powiadomień":"powiadomienie telefonu"].filter(Boolean).join(" · ");d.append(n,m);
   const actions=document.createElement("div");actions.className="compact-actions";
-  actions.append(iconButton("⚙","Ustawienia miejsca",()=>{zoneEditing=z.id;setZonePoint(z.lat,z.lon);$("zone-name").value=z.name;$("zone-address").value=z.address||"";$("zone-radius").value=z.radius;$("zone-enter").checked=z.enter!==false;$("zone-exit").checked=z.exit!==false;$("zone-notify").value=z.notify||"system";$("zone-cancel").hidden=false;$("zones-editor-panel").open=true;zoneDevices(z.devices??null);$("zones-editor-panel").scrollIntoView({behavior:"smooth"});}));
+  actions.append(iconButton("⚙","Ustawienia miejsca",()=>{zoneEditing=z.id;setZonePoint(z.lat,z.lon);$("zone-name").value=z.name;$("zone-address").value=z.address||"";$("zone-radius").value=z.radius;$("zone-enter").checked=z.enter!==false;$("zone-exit").checked=z.exit!==false;$("zone-notify").value=z.notify||"system";$("zone-cancel").hidden=false;zoneDevices(z.devices??null);row.append($("zones-editor-panel"));$("zones-editor-panel").open=true;}));
   actions.append(iconButton("×","Usuń miejsce",()=>{if(!confirm("Usunąć lokalizację "+z.name+"?"))return;zones=zones.filter(x=>x.id!==z.id);saveZones();trackedPlaces=trackedPlaces.filter(p=>p.id!==z.id);localStorage.setItem("gps_tracked_places",JSON.stringify(trackedPlaces));zoneCircles.get(z.id)?.remove();zoneCircles.delete(z.id);zoneStates.clear();if(zoneEditing===z.id)resetZone();renderZones();}));
   row.append(d,actions);box.append(row);
+  if(zoneEditing===z.id){row.append($("zones-editor-panel"));$("zones-editor-panel").open=true;}
  }
  for(const [id,circle] of zoneCircles){if(!activeZoneIds.has(id)){circle.remove();zoneCircles.delete(id);}}
 }
 const oldEvaluate=evaluateProximity;
-evaluateProximity=function(locations=latestLocations){oldEvaluate(locations);if(!proximityEnabled)return;for(const item of locations){if(!item.receivedAt||!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Date.now()-item.receivedAt>600000)continue;const key=deviceKey(item);if(key===ignoreDevice.value)continue;for(const z of zones){if(z.devices!==null&&!z.devices.includes(key))continue;const dist=distanceMeters(z,item),inside=dist<=z.radius,k=z.id+":"+key,prev=zoneStates.get(k);if(prev!==undefined&&prev!==inside&&((inside&&z.enter)||(!inside&&z.exit)))notifyPlace(item,z,dist,!inside);zoneStates.set(k,inside);}}};
+evaluateProximity=function(locations=latestLocations){oldEvaluate(locations);if(!proximityEnabled)return;for(const item of locations){if(!item.receivedAt||!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Date.now()-item.receivedAt>600000)continue;const key=deviceKey(item),prefs=getDeviceAlertSettings(key);if(!prefs.enabled||!prefs.places||key===ignoreDevice.value)continue;for(const z of zones){if(z.devices!==null&&!z.devices.includes(key))continue;const dist=distanceMeters(z,item),inside=dist<=z.radius,k=z.id+":"+key,prev=zoneStates.get(k);if(prev!==undefined&&prev!==inside&&((inside&&z.enter)||(!inside&&z.exit)))notifyPlace(item,z,dist,!inside);zoneStates.set(k,inside);}}};
 const oldRender=renderLocations;
 renderLocations=function(locations){oldRender(locations);renderZones();renderPeopleSettings();};
 const oldLoadDevices=loadDevices;
