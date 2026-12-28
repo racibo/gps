@@ -751,3 +751,11 @@ renderLocations=function(locations){oldRender(locations);for(const d of managed)
 const oldLoadDevices=loadDevices;
 loadDevices=async function(){await oldLoadDevices();if(!token)return;try{const rows=[...devicesEl.querySelectorAll(".managed-device")];managed=rows.map(row=>({id:row.dataset.deviceId,name:row.querySelector("strong").textContent})).filter(d=>d.id);managedByKey.clear();for(const d of managed)managedByKey.set(deviceKey({device:"pwa",trackerId:d.id}),d);renderLocations(latestLocations);if(!zoneEditing)zoneDevices();}catch(e){console.error(e);}};
 if(map)initZoneMap();zoneDevices();renderZones();
+
+const mapStage=document.querySelector(".map-stage");
+const mapExpand=document.querySelector("#map-expand");
+function resizePrimaryMap(){requestAnimationFrame(()=>map?.invalidateSize());setTimeout(()=>map?.invalidateSize(),150);}
+mapExpand.addEventListener("click",()=>{const expanded=mapStage.classList.toggle("expanded");document.body.classList.toggle("map-expanded",expanded);mapExpand.setAttribute("aria-pressed",String(expanded));mapExpand.textContent=expanded?"Zamknij powiększenie":"Powiększ mapę";resizePrimaryMap();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mapStage.classList.contains("expanded"))mapExpand.click();});
+document.querySelector("#map-fit").addEventListener("click",()=>{const points=[...markers.values()].map(m=>m.getLatLng());if(points.length)map.fitBounds(L.latLngBounds(points).pad(.2),{maxZoom:14});});
+if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(resizePrimaryMap);observer.observe(mapStage);}
