@@ -82,3 +82,5 @@ a { color: #91caff; }
 .device-appearance{margin-top:9px;padding:8px;border:1px solid #344b5d;border-radius:9px}.device-appearance summary{cursor:pointer;color:#b9d8ec;font-size:.82rem}.device-appearance label{margin:8px 0 4px;font-size:.78rem}.device-appearance input{padding:8px;font-size:.9rem}.device-appearance button{width:100%;margin-top:8px}.gps-device-icon{background:transparent;border:0}.gps-device-icon span{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:2px solid #fff;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);background:#287fc2;box-shadow:0 2px 8px #0008;font-size:20px}
 
 .device-management{margin-top:16px;padding:12px;border:1px solid #3b586b;border-radius:11px;background:#142431}.device-management h3{margin:0 0 10px;font-size:.95rem}
+
+.device-management{margin-top:14px}.managed-device input{min-width:0;width:100%;margin:7px 0}.device-appearance input{margin-bottom:6px}.device-appearance{padding:10px}.device-appearance summary{padding:8px 0}

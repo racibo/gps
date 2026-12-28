@@ -300,6 +300,7 @@ async function loadLocations() {
 }
 
 function renderLocations(locations) {
+  if (peopleEl.contains(document.activeElement)) return;
   peopleEl.replaceChildren();
   const activeKeys = new Set();
   for (const item of locations) {
@@ -336,9 +337,9 @@ function renderLocations(locations) {
     const iconInput = document.createElement("input"); iconInput.maxLength = 8; iconInput.value = mapStyles[key]?.icon || "📍";
     const captionLabel = document.createElement("label"); captionLabel.textContent = "Podpis na mapie";
     const captionInput = document.createElement("input"); captionInput.maxLength = 48; captionInput.value = mapStyles[key]?.label || label;
-    const saveStyle = document.createElement("button"); saveStyle.type = "button"; saveStyle.className = "secondary"; saveStyle.textContent = "Zapisz wygląd";
-    saveStyle.addEventListener("click", () => { mapStyles[key] = { icon: iconInput.value.trim().slice(0,8) || "📍", label: captionInput.value.trim().slice(0,48) || label }; localStorage.setItem("gps_map_styles", JSON.stringify(mapStyles)); renderLocations(latestLocations); });
-    editor.append(summary, iconLabel, iconInput, captionLabel, captionInput, saveStyle);
+    const saveStyle = () => { mapStyles[key] = { icon: iconInput.value.trim().slice(0,8) || "📍", label: captionInput.value.trim().slice(0,48) || label }; localStorage.setItem("gps_map_styles", JSON.stringify(mapStyles)); const marker = markers.get(key); if (marker) marker.setIcon(createDeviceIcon(key)).setPopupContent(`<strong>${escapeHtml(mapStyles[key].label)}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy ?? "—"} m`); title.textContent = mapStyles[key].label; };
+    iconInput.addEventListener("input", saveStyle); captionInput.addEventListener("input", saveStyle);
+    editor.append(summary, iconLabel, iconInput, captionLabel, captionInput);
     const removePosition = document.createElement("button"); removePosition.type = "button"; removePosition.className = "secondary"; removePosition.textContent = "Usuń zapisaną lokalizację";
     removePosition.addEventListener("click", async () => {
       if (!confirm("Usunąć ostatnią zapisaną pozycję „" + label + "”? Telefon pozostanie podłączony.")) return;
@@ -530,34 +531,20 @@ async function loadDevices() {
       meta.textContent = device.lastSeenAt ? `Ostatnia pozycja: ${formatDate(device.lastSeenAt)}` : `Dodano: ${formatDate(device.createdAt)}`;
       const actions = document.createElement("div");
       actions.className = "managed-device-actions";
-      const rename = document.createElement("button");
-      rename.type = "button";
-      rename.className = "secondary";
-      rename.textContent = "Zmień nazwę";
+      const renameInput = document.createElement("input");
+      renameInput.type = "text"; renameInput.maxLength = 48; renameInput.value = device.name; renameInput.setAttribute("aria-label", "Nazwa użytkownika " + device.name);
+      const rename = document.createElement("button"); rename.type = "button"; rename.className = "secondary"; rename.textContent = "Zapisz nazwę";
       rename.addEventListener("click", async () => {
-        const nextName = prompt("Podaj nową nazwę śledzonego urządzenia:", device.name);
-        if (nextName === null) return;
-        const cleanName = nextName.trim();
-        if (!cleanName || cleanName.length > 48) {
-          alert("Nazwa musi mieć od 1 do 48 znaków.");
-          return;
-        }
+        const cleanName = renameInput.value.trim();
+        if (!cleanName || cleanName.length > 48) { alert("Nazwa musi mieć od 1 do 48 znaków."); return; }
         if (cleanName === device.name) return;
         rename.disabled = true;
         try {
-          const result = await fetch("/.netlify/functions/devices", {
-            method: "PATCH",
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ deviceId: device.id, name: cleanName })
-          });
+          const result = await fetch("/.netlify/functions/devices", { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ deviceId: device.id, name: cleanName }) });
           const payload = await result.json().catch(() => ({}));
           if (!result.ok) throw new Error(payload.error || "Nie udało się zmienić nazwy.");
-          await loadDevices();
-        } catch (error) {
-          alert(error.message);
-        } finally {
-          rename.disabled = false;
-        }
+          await loadDevices(); await loadLocations();
+        } catch (error) { alert(error.message); } finally { rename.disabled = false; }
       });
       const revoke = document.createElement("button");
       revoke.type = "button";
@@ -578,7 +565,7 @@ async function loadDevices() {
         }
       });
       details.append(name, meta);
-      actions.append(rename, revoke);
+      actions.append(renameInput, rename, revoke);
       row.append(details, actions);
       devicesEl.append(row);
     }
