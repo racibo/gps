@@ -134,3 +134,14 @@ a { color: #91caff; }
 #app .inline-settings label:not(.check-row) { margin: 9px 0 4px; font-size: .76rem; }
 #app .inline-settings select { padding: 8px; font-size: .82rem; }
 #app .compact-item > #zones-editor-panel { grid-column: 1 / -1; width: 100%; margin: 7px 0 0; }
+
+
+/* Saved places and their alert controls stay collapsed until requested. */
+#app .places-disclosure { margin-top: 18px; border-top: 1px solid #344b5d; padding-top: 12px; }
+#app .places-disclosure > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .98rem; font-weight: 700; }
+#app .places-disclosure > summary::-webkit-details-marker { display: none; }
+#app .places-disclosure > summary::after { content: "＋"; color: #9fb3c1; font-size: 1.1rem; }
+#app .places-disclosure[open] > summary::after { content: "−"; }
+#app .places-disclosure #zones-list { margin-top: 10px; }
+#app .place-alert-settings { margin-top: 12px; padding-top: 10px; border-top: 1px solid #344b5d; }
+#app .place-alert-settings > button { width: 100%; margin-top: 8px; }
