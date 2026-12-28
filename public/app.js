@@ -315,7 +315,6 @@ function renderLocations(locations) {
       markers.set(key, L.marker(point, { icon: createDeviceIcon(key) }).addTo(map).bindPopup(popup));
     }
     if (marker) marker.setIcon(createDeviceIcon(key));
-    }
 
     const card = document.createElement("article");
     card.className = "person";
