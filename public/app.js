@@ -131,7 +131,7 @@ function updateProximityStatus(message) {
   } else if (nearMeEnabled && !myPosition) {
     proximityStatus.textContent = "Oczekiwanie na pozycję Twojego telefonu…";
   } else {
-    proximityStatus.textContent = "Aktywne alerty: " + [nearMeEnabled && "blisko mnie", atPlacesEnabled && "blisko zapisanych miejsc", leavePlacesEnabled && "opuszczenie miejsc"].filter(Boolean).join(", ") + ".";
+    proximityStatus.textContent = "Aktywne alerty: " + [atPlacesEnabled && "blisko zapisanych miejsc", leavePlacesEnabled && "opuszczenie miejsc"].filter(Boolean).join(", ") + ".";
   }
 }
 
@@ -241,7 +241,7 @@ async function enableProximity() {
 
   proximityEnabled = true;
   localStorage.setItem("gps_proximity_enabled", "true");
-  proximityButton.textContent = "Wyłącz alerty";
+  proximityButton.textContent = "Wyłącz powiadomienia aplikacji";
   if (hasNearMeAlertDevice()) startGeolocation();
   else updateProximityStatus();
 }
@@ -251,7 +251,7 @@ function disableProximity() {
   localStorage.setItem("gps_proximity_enabled", "false");
   alertedDevices.clear();
   stopGeolocation();
-  proximityButton.textContent = "Włącz alerty lokalizacyjne";
+  proximityButton.textContent = "Włącz powiadomienia aplikacji";
   updateProximityStatus();
 }
 
