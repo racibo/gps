@@ -76,33 +76,20 @@
             </div>
           </section></details>
 
-          <details class="proximity-panel"><summary>Powiadomienia i zapisane miejsca</summary><section aria-labelledby="proximity-title">
-            <h2 id="proximity-title">Powiadomienia lokalizacyjne</h2>
-            <p id="proximity-status" class="proximity-status" role="status">Alerty są wyłączone.</p><label for="alert-message-template">Własny tekst powiadomienia</label><textarea id="alert-message-template" rows="2" maxlength="180" placeholder="{name} jest teraz w okolicy {place}"></textarea><p class="hint">Znaczniki: {name} — osoba, {place} — miejsce, {event} — rodzaj zdarzenia.</p>
-            <label class="check-row"><input id="alert-near-me" type="checkbox" checked> Ktoś jest blisko mnie</label>
-            <label for="proximity-radius">Promień od Twojej pozycji</label>
-            <select id="proximity-radius">
-              <option value="250">250 m</option><option value="500">500 m</option>
-              <option value="1000">1 km</option><option value="2000">2 km</option><option value="5000">5 km</option>
-            </select>
-            <div hidden><label for="ignore-device">Pomiń moje urządzenie</label>
-            <select id="ignore-device"><option value="">Nie pomijaj żadnego</option></select>
-            </div><hr>
-            <div hidden><label class="check-row"><input id="alert-at-places" type="checkbox" checked> Ktoś jest blisko ustalonej lokalizacji</label>
-            <label class="check-row"><input id="alert-leave-places" type="checkbox" checked> Ktoś opuszcza ustaloną lokalizację</label>
-            <label for="place-name">Nazwa nowej lokalizacji</label>
-            <input id="place-name" maxlength="48" placeholder="Np. Dom, praca, szkoła">
-            <label for="place-radius">Promień strefy</label>
-            <select id="place-radius">
-              <option value="100">100 m</option><option value="250">250 m</option>
-              <option value="500" selected>500 m</option><option value="1000">1 km</option>
-              <option value="2000">2 km</option><option value="5000">5 km</option>
-            </select>
-            <button id="place-add" class="secondary" type="button">Zapisz moją aktualną lokalizację</button>
-            <div id="tracked-places" class="managed-devices"></div></div><div id="zones-editor"><h3>Dodaj lub edytuj lokalizację</h3><label for="zone-name">Nazwa</label><input id="zone-name" maxlength="80" placeholder="Np. Dom rodziców"><label for="zone-address">Adres lub opis (opcjonalnie)</label><input id="zone-address" maxlength="160" placeholder="Np. ul. Długa 10, Gdańsk"><div class="managed-device-actions"><button type="button" class="secondary" id="zone-map">Wskaż na mapie</button><button type="button" class="secondary" id="zone-gps">Moja pozycja</button></div><p id="zone-position" class="hint">Nie wybrano punktu.</p><label for="zone-radius">Promień (m)</label><input id="zone-radius" type="number" min="25" max="50000" value="500"><fieldset><legend>Powiadamiaj dla</legend><div id="zone-devices"></div></fieldset><label class="check-row"><input id="zone-enter" type="checkbox" checked> Wejście do strefy</label><label class="check-row"><input id="zone-exit" type="checkbox" checked> Wyjście ze strefy</label><button id="zone-save" type="button">Zapisz lokalizację</button><button id="zone-cancel" class="secondary" type="button" hidden>Anuluj edycję</button><h3>Zapisane lokalizacje</h3><div id="zones-list"></div></div>
-            <button id="proximity-enable" type="button">Włącz alerty lokalizacyjne</button>
-            <div hidden><p class="hint">Lokalizacje zapisują się tylko w tej przeglądarce. Pozycje urządzeń są sprawdzane przy odświeżaniu danych. Alerty wymagają uruchomionej PWA; powiadomienia systemowe wymagają zgody.</p></div><p class="hint">Ustawienia zapisują się w tej przeglądarce. Alerty działają podczas aktywnej PWA; wymagają zgody na powiadomienia.</p>
-          </section></details>
+          <details class="proximity-panel" open><summary>Śledzone osoby i miejsca</summary><section>
+<h2>Śledzone osoby</h2><p class="hint">Wybierz osoby, dla których mają działać alerty.</p><div id="people-settings" class="managed-devices"><p class="hint">Ładowanie…</p></div>
+<section class="device-management"><h2>Śledzone miejsca</h2><p class="hint">Każde miejsce ma własny promień, listę osób i sposób powiadomienia.</p><div id="zones-list" class="managed-devices"></div><button id="zone-add-new" type="button">＋ Dodaj śledzone miejsce</button></section>
+<details id="zones-editor-panel" class="device-appearance"><summary>Dodaj lub edytuj miejsce</summary><div id="zones-editor">
+<label for="zone-name">Nazwa miejsca</label><input id="zone-name" maxlength="80" placeholder="Np. Dom rodziców"><label for="zone-address">Adres lub opis (opcjonalnie)</label><input id="zone-address" maxlength="160" placeholder="Np. ul. Długa 10, Gdańsk">
+<div class="managed-device-actions"><button type="button" class="secondary" id="zone-map">Wskaż na mapie</button><button type="button" class="secondary" id="zone-gps">Moja pozycja</button></div><p id="zone-position" class="hint">Nie wybrano punktu.</p>
+<label for="zone-radius">Promień strefy (m)</label><input id="zone-radius" type="number" min="25" max="50000" value="200"><fieldset><legend>Powiadamiaj, gdy znajdzie się tam</legend><div id="zone-devices"></div></fieldset>
+<label class="check-row"><input id="zone-enter" type="checkbox" checked> Wejście do strefy</label><label class="check-row"><input id="zone-exit" type="checkbox" checked> Wyjście ze strefy</label>
+<label for="zone-notify">Sposób powiadomienia</label><select id="zone-notify"><option value="system">Wyskakujące powiadomienie telefonu</option><option value="inapp">Tylko komunikat w aplikacji</option><option value="off">Bez powiadomienia</option></select>
+<button id="zone-save" type="button">Zapisz miejsce</button><button id="zone-cancel" class="secondary" type="button" hidden>Anuluj edycję</button></div></details>
+<p id="proximity-status" class="proximity-status" role="status">Powiadomienia są wyłączone.</p><button id="proximity-enable" type="button">Włącz powiadomienia aplikacji</button>
+<label for="alert-message-template">Treść powiadomienia</label><textarea id="alert-message-template" rows="2" maxlength="180" placeholder="{name} jest teraz w okolicy {place}"></textarea><p class="hint">Znaczniki: {name} — osoba, {place} — miejsce, {event} — zdarzenie. Powiadomienia systemowe wymagają zgody telefonu.</p>
+<div hidden><input id="proximity-radius" value="1000"><select id="ignore-device"><option value="">Nie pomijaj</option></select><input id="alert-near-me" type="checkbox"><input id="alert-at-places" type="checkbox"><input id="alert-leave-places" type="checkbox"><input id="place-name"><select id="place-radius"><option value="500">500</option></select><button id="place-add" type="button"></button><div id="tracked-places"></div></div>
+</section></details>
 
           <details class="proximity-panel"><summary>Ustawienia konta</summary>
           <button id="logout" class="secondary logout" type="button">Wyloguj</button></details>
