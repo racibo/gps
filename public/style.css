@@ -98,3 +98,30 @@ a { color: #91caff; }
   #app #map { height: 40dvh; min-height: 260px; max-height: 420px; }
   #app .device-management h3 { font-size: .95rem; line-height: 1.35; }
 }
+
+
+/* Compact unified tracking settings */
+#app .settings-section, #app .add-section { margin-top: 12px; padding: 12px; }
+#app .settings-section h2, #app .add-section h2 { margin: 0 0 9px; font-size: .98rem; }
+#app .settings-section .places-heading { margin-top: 18px; padding-top: 12px; border-top: 1px solid #344b5d; }
+#app #people-settings, #app #zones-list { gap: 6px; margin: 7px 0 10px; }
+#app .compact-item { grid-template-columns: minmax(0,1fr) auto; gap: 6px; padding: 7px 8px; border-radius: 8px; }
+#app .compact-item > div:first-child { min-width: 0; }
+#app .compact-item strong { font-size: .88rem; line-height: 1.25; }
+#app .compact-item small { font-size: .68rem; line-height: 1.3; }
+#app .compact-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+#app .compact-actions .icon-action { width: 32px; height: 32px; min-width: 32px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 1rem; line-height: 1; }
+#app .settings-section > button, #app .add-section > button { width: 100%; margin-top: 8px; }
+#app .add-section h3 { margin: 14px 0 5px; font-size: .88rem; }
+#app .add-section .hint { margin: 5px 0 8px; }
+#app #zones-editor-panel { margin: 8px 0 0; }
+#app #zones-editor-panel[open] { padding: 10px; }
+#app #zones-editor .managed-device-actions { justify-content: stretch; }
+#app #zones-editor .managed-device-actions button { width: auto; flex: 1; margin: 5px 0; }
+#app #zones-editor button { width: 100%; }
+#app .settings-section .proximity-status { margin-top: 10px; }
+@media(max-width:380px) {
+ #app .compact-item { grid-template-columns: minmax(0,1fr) auto; }
+ #app .compact-actions { gap: 3px; }
+ #app .compact-actions .icon-action { width: 29px; height: 29px; min-width: 29px; }
+}
