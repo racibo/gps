@@ -767,7 +767,7 @@ function renderPeopleSettings(){
   actions.append(alert);
   const d=managed.find(x=>key.endsWith(":"+x.id)||key.endsWith(":"+x.id.slice(0,8)));
   if(d){
-   actions.append(iconButton("✎","Zmień nazwę",async()=>{const v=prompt("Nowa nazwa urządzenia:",d.name);if(!v||v.trim()===d.name)return;if(v.trim().length>48){alert("Maksymalnie 48 znaków.");return;}const r=await fetch("/.netlify/functions/devices",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id,name:v.trim()})});if(!r.ok){window.alert("Nie udało się zmienić nazwy.");return;}await loadDevices();await loadLocations();}));
+   actions.append(iconButton("✎","Zmień nazwę",async()=>{const v=prompt("Nowa nazwa urządzenia:",d.name);if(!v||v.trim()===d.name)return;if(v.trim().length>48){window.alert("Maksymalnie 48 znaków.");return;}const r=await fetch("/.netlify/functions/devices",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id,name:v.trim()})});if(!r.ok){window.alert("Nie udało się zmienić nazwy.");return;}await loadDevices();await loadLocations();}));
    actions.append(iconButton("×","Usuń urządzenie",async()=>{if(!confirm("Usunąć urządzenie „"+d.name+"” wraz z dostępem?"))return;const r=await fetch("/.netlify/functions/devices",{method:"DELETE",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id})});if(r.ok){await loadDevices();await loadLocations();}else window.alert("Nie udało się usunąć urządzenia.");}));
   }
   row.append(info,actions);box.append(row);
