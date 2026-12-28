@@ -357,7 +357,7 @@ function renderLocations(locations) {
 
 function createDeviceIcon(key) {
   const icon = escapeHtml(mapStyles[key]?.icon || "📍");
-  return L.divIcon({ className: "gps-device-icon", html: `<span>${icon}</span>`, iconSize: [38,42], iconAnchor: [19,40], popupAnchor: [0,-38] });
+  const color=escapeHtml(mapStyles[key]?.color||"#287fc2");\n  return L.divIcon({ className: "gps-device-icon", html: `<span style="background:${color}">${icon}</span>`, iconSize: [38,42], iconAnchor: [19,40], popupAnchor: [0,-38] });
 }
 
 function escapeHtml(value) {
@@ -740,6 +740,8 @@ let zonePoint = null, zoneEditing = null, zonePicking = false, zoneMarker = null
 let personAlertPrefs = JSON.parse(localStorage.getItem("gps_person_alerts") || "{}");
 let deviceAlertSettings = JSON.parse(localStorage.getItem("gps_device_alert_settings") || "{}");
 let openDeviceSettings = null;
+let openDeviceAppearance = null;
+let openZoneNotifications = null;
 const zoneEditorHome = $("zone-add-new").parentNode;
 function getDeviceAlertSettings(key) {
  const saved=deviceAlertSettings[key]||{};
@@ -768,13 +770,26 @@ function renderPeopleSettings(){
   const info=document.createElement("div"),n=document.createElement("strong");n.textContent=deviceLabel(item);
   const m=document.createElement("small");m.textContent=item.receivedAt?"Ostatnia pozycja: "+formatDate(item.receivedAt):"Oczekiwanie na pierwszą pozycję";info.append(n,m);
   const actions=document.createElement("div");actions.className="compact-actions";
-  actions.append(iconButton("🔔","Ustawienia powiadomień",()=>{openDeviceSettings=openDeviceSettings===key?null:key;renderPeopleSettings();}));
+  actions.append(iconButton("🔔","Ustawienia powiadomień",()=>{openDeviceSettings=openDeviceSettings===key?null:key;openDeviceAppearance=null;renderPeopleSettings();}));
+  actions.append(iconButton("⚙","Wygląd i nazwa na mapie",()=>{openDeviceAppearance=openDeviceAppearance===key?null:key;openDeviceSettings=null;renderPeopleSettings();}));
   const d=managed.find(x=>key.endsWith(":"+x.id)||key.endsWith(":"+x.id.slice(0,8)));
   if(d){
    actions.append(iconButton("✎","Zmień nazwę",()=>{const input=document.createElement("input");input.type="text";input.maxLength=48;input.value=d.name;input.setAttribute("aria-label","Nowa nazwa urządzenia");info.replaceChildren(input);actions.replaceChildren(iconButton("✓","Zapisz nazwę",async()=>{const value=input.value.trim();if(!value||value.length>48){window.alert("Nazwa musi mieć od 1 do 48 znaków.");return;}if(value===d.name){renderPeopleSettings();return;}const response=await fetch("/.netlify/functions/devices",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id,name:value})});if(!response.ok){window.alert("Nie udało się zmienić nazwy.");return;}await loadDevices();await loadLocations();}),iconButton("↶","Anuluj",renderPeopleSettings));input.focus();}));
    actions.append(iconButton("×","Usuń urządzenie",async()=>{if(!confirm("Usunąć urządzenie „"+d.name+"” wraz z dostępem?"))return;const r=await fetch("/.netlify/functions/devices",{method:"DELETE",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id})});if(r.ok){await loadDevices();await loadLocations();}else window.alert("Nie udało się usunąć urządzenia.");}));
   }
   row.append(info,actions);
+  if(openDeviceAppearance===key){
+   const panel=document.createElement("div");panel.className="inline-settings";
+   const iconLabel=document.createElement("label");iconLabel.textContent="Ikona (emoji)";
+   const icon=document.createElement("input");icon.maxLength=8;icon.value=mapStyles[key]?.icon||"📍";
+   const nameLabel=document.createElement("label");nameLabel.textContent="Nazwa na mapie";
+   const name=document.createElement("input");name.maxLength=48;name.value=mapStyles[key]?.label||deviceLabel(item);
+   const colorLabel=document.createElement("label");colorLabel.textContent="Kolor znacznika";
+   const color=document.createElement("input");color.type="color";color.value=mapStyles[key]?.color||"#287fc2";
+   const save=document.createElement("button");save.type="button";save.textContent="Zapisz wygląd";
+   save.addEventListener("click",()=>{mapStyles[key]={icon:icon.value.trim().slice(0,8)||"📍",label:name.value.trim().slice(0,48)||deviceLabel(item),color:color.value};localStorage.setItem("gps_map_styles",JSON.stringify(mapStyles));const marker=markers.get(key);if(marker)marker.setIcon(createDeviceIcon(key)).setPopupContent(`<strong>${escapeHtml(mapStyles[key].label)}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy??"—"} m`);n.textContent=mapStyles[key].label;openDeviceAppearance=null;renderPeopleSettings();});
+   panel.append(iconLabel,icon,nameLabel,name,colorLabel,color,save);row.append(panel);
+  }
   if(openDeviceSettings===key){
    const panel=document.createElement("div");panel.className="inline-settings";
    const enabled=document.createElement("label");enabled.className="check-row";const enabledInput=document.createElement("input");enabledInput.type="checkbox";enabledInput.checked=prefs.enabled;enabled.append(enabledInput,"Powiadomienia dla tego urządzenia");enabledInput.addEventListener("change",()=>saveDeviceAlertSettings(key,{enabled:enabledInput.checked}));
@@ -828,9 +843,19 @@ function renderZones(){
   const d=document.createElement("div");const n=document.createElement("strong");n.textContent=z.name;
   const m=document.createElement("small");m.textContent=[z.address,z.radius+" m",z.devices===null?"Wszystkie urządzenia":(z.devices||[]).map(k=>deviceLabel(latestLocations.find(x=>deviceKey(x)===k)||managed.map(x=>({device:"pwa",trackerId:x.id,name:x.name})).find(x=>deviceKey(x)===k)||{device:k,trackerId:""})).join(", "),[z.enter&&"wejście",z.exit&&"wyjście"].filter(Boolean).join(" / "),z.notify==="inapp"?"komunikat w aplikacji":z.notify==="off"?"bez powiadomień":"powiadomienie telefonu"].filter(Boolean).join(" · ");d.append(n,m);
   const actions=document.createElement("div");actions.className="compact-actions";
+  actions.append(iconButton("🔔","Powiadomienia dla miejsca",()=>{openZoneNotifications=openZoneNotifications===z.id?null:z.id;renderZones();}));
   actions.append(iconButton("⚙","Ustawienia miejsca",()=>{zoneEditing=z.id;setZonePoint(z.lat,z.lon);$("zone-name").value=z.name;$("zone-address").value=z.address||"";$("zone-radius").value=z.radius;$("zone-enter").checked=z.enter!==false;$("zone-exit").checked=z.exit!==false;$("zone-notify").value=z.notify||"system";$("zone-cancel").hidden=false;zoneDevices(z.devices??null);row.append($("zones-editor-panel"));$("zones-editor-panel").open=true;}));
   actions.append(iconButton("×","Usuń miejsce",()=>{if(!confirm("Usunąć lokalizację "+z.name+"?"))return;zones=zones.filter(x=>x.id!==z.id);saveZones();trackedPlaces=trackedPlaces.filter(p=>p.id!==z.id);localStorage.setItem("gps_tracked_places",JSON.stringify(trackedPlaces));zoneCircles.get(z.id)?.remove();zoneCircles.delete(z.id);zoneStates.clear();if(zoneEditing===z.id)resetZone();renderZones();}));
-  row.append(d,actions);box.append(row);
+  row.append(d,actions);
+  if(openZoneNotifications===z.id){
+   const panel=document.createElement("div");panel.className="inline-settings";
+   const enter=document.createElement("label");enter.className="check-row";const enterInput=document.createElement("input");enterInput.type="checkbox";enterInput.checked=z.enter!==false;enter.append(enterInput,"Powiadom o wejściu");enterInput.addEventListener("change",()=>{z.enter=enterInput.checked;saveZones();});
+   const leave=document.createElement("label");leave.className="check-row";const leaveInput=document.createElement("input");leaveInput.type="checkbox";leaveInput.checked=z.exit!==false;leave.append(leaveInput,"Powiadom o wyjściu");leaveInput.addEventListener("change",()=>{z.exit=leaveInput.checked;saveZones();});
+   const methodLabel=document.createElement("label");methodLabel.textContent="Sposób powiadomienia";
+   const method=document.createElement("select");method.innerHTML='<option value="system">Wyskakujące powiadomienie telefonu</option><option value="inapp">Tylko komunikat w aplikacji</option><option value="off">Bez powiadomień</option>';method.value=z.notify||"system";method.addEventListener("change",()=>{z.notify=method.value;saveZones();});
+   panel.append(enter,leave,methodLabel,method);row.append(panel);
+  }
+  box.append(row);
   if(zoneEditing===z.id){row.append($("zones-editor-panel"));$("zones-editor-panel").open=true;}
  }
  for(const [id,circle] of zoneCircles){if(!activeZoneIds.has(id)){circle.remove();zoneCircles.delete(id);}}
