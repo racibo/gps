@@ -357,7 +357,8 @@ function renderLocations(locations) {
 
 function createDeviceIcon(key) {
   const icon = escapeHtml(mapStyles[key]?.icon || "📍");
-  const color=escapeHtml(mapStyles[key]?.color||"#287fc2");\n  return L.divIcon({ className: "gps-device-icon", html: `<span style="background:${color}">${icon}</span>`, iconSize: [38,42], iconAnchor: [19,40], popupAnchor: [0,-38] });
+  const color=escapeHtml(mapStyles[key]?.color||"#287fc2");
+  return L.divIcon({ className: "gps-device-icon", html: `<span style="background:${color}">${icon}</span>`, iconSize: [38,42], iconAnchor: [19,40], popupAnchor: [0,-38] });
 }
 
 function escapeHtml(value) {
