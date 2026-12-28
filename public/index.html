@@ -39,12 +39,12 @@
       <h2>Dołącz do udostępniania lokalizacji</h2>
       <p>Wpisz nazwę, pod którą Twój telefon będzie widoczny na mapie. Lokalizacja będzie wysyłana dopiero po Twojej zgodzie.</p>
       <form id="join-form">
-        <label for="join-name">Nazwa telefonu / osoby</label>
+        <label><input id="join-owntracks" type="checkbox"/> Użyj OwnTracks zamiast udostępniania przez stronę</label><label for="join-name">Nazwa telefonu / osoby</label>
         <input id="join-name" maxlength="48" autocomplete="nickname" value="Mój telefon" required>
         <input id="join-token" type="hidden">
         <button type="submit">Dołącz i udostępniaj lokalizację</button>
       </form>
-      <p id="join-error" class="error" role="status"></p>
+      <div id="owntracks-config" hidden><h3>Konfiguracja OwnTracks</h3><p>Zainstaluj OwnTracks, w ustawieniach Advanced włącz import konfiguracji z linku, a następnie otwórz poniższy przycisk. Potwierdź import w aplikacji. Nie udostępniaj tego kodu innym osobom.</p><a id="owntracks-open" class="button" href="#">Otwórz konfigurację w OwnTracks</a><p><button id="owntracks-file" type="button">Pobierz plik konfiguracji</button></p><div id="owntracks-qr"></div><p>Jeśli telefon nie otwiera aplikacji, użyj pliku konfiguracji. W OwnTracks zezwól na lokalizację w tle, jeśli chcesz udostępniać ją po zamknięciu strony.</p></div><p id="join-error" class="error" role="status"></p>
     </section>
 
     <section id="sender-panel" class="login-panel" hidden>
@@ -68,7 +68,7 @@
           <details class="proximity-panel device-panel"><summary>Dodaj telefon / zaproszenie QR</summary><section aria-labelledby="devices-title">
             <h2 id="devices-title">Dodaj telefon przez QR</h2>
             <p class="hint">Utwórz jednorazowe zaproszenie. Znajomy skanuje kod, nadaje telefonowi nazwę i zezwala na udostępnianie lokalizacji. Nie musi znać ani wpisywać klucza administratora.</p>
-            <button id="invite-create" type="button">Utwórz kod QR</button>
+            <a id="invite-owntracks" hidden></a><button id="invite-create" type="button">Utwórz kod QR</button>
             <div id="invite-output" class="invite-output" hidden>
               <div id="invite-qr" class="invite-qr" hidden aria-label="Kod QR zaproszenia"></div>
               <p class="invite-link" tabindex="0"></p>
