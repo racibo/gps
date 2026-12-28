@@ -62,9 +62,7 @@
       <div class="layout">
         <div class="map-stage"><div class="map-heading"><strong>Mapa lokalizacji</strong><button id="map-fit" class="secondary" type="button">Pokaż wszystkie</button><button id="map-expand" class="secondary" type="button" aria-pressed="false">Powiększ mapę</button></div><div id="map" aria-label="Mapa lokalizacji"></div><p class="attribution">Podkład mapowy © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</p></div>
         <aside>
-          <h2>Śledzone urządzenia</h2><p class="hint">Pozycja, nazwa i zarządzanie telefonem w jednym miejscu.</p>
-          <div id="people" class="people"></div>
-          <section class="device-management"><h3>Dodani użytkownicy i telefony</h3><div id="managed-devices" class="managed-devices"><p class="hint">Ładowanie…</p></div></section>
+          <details class="proximity-panel device-panel"><summary>Ustawienia urządzeń i osób</summary><section><h2>Śledzone urządzenia</h2><p class="hint">Pozycje, nazwy, wygląd ikon i zarządzanie telefonami.</p><div id="people" class="people"></div><section class="device-management"><h3>Dodani użytkownicy i telefony</h3><div id="managed-devices" class="managed-devices"><p class="hint">Ładowanie…</p></div></section></section></details>
 
           <details class="proximity-panel device-panel"><summary>Dodaj telefon / zaproszenie QR</summary><section aria-labelledby="devices-title">
             <h2 id="devices-title">Dodaj telefon przez QR</h2>
