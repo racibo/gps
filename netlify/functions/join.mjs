@@ -10,6 +10,7 @@ export default async (request) => {
   let body;
   try { body = await request.json(); } catch { return json({ error: "Nieprawidłowe dane." }, 400); }
   const inviteToken = String(body.token || "");
+  const owntracks = body.platform === "OwnTracks";
   const name = String(body.name || "").trim().slice(0, 48);
   if (!/^[A-Za-z0-9_-]{30,100}$/.test(inviteToken) || !name) {
     return json({ error: "Link zaproszenia lub nazwa urządzenia są nieprawidłowe." }, 400);
@@ -30,7 +31,7 @@ export default async (request) => {
     const tokenHash = hash(deviceToken);
     const now = Date.now();
     await db.setJSON("device:" + id, {
-      id, name, tokenHash, createdAt: now, lastSeenAt: null, platform: "PWA", revokedAt: null
+      id, name, tokenHash, createdAt: now, lastSeenAt: null, platform: owntracks ? "OwnTracks" : "PWA", revokedAt: null
     });
     await db.set("token:" + tokenHash, id);
     return json({ ok: true, deviceToken, deviceId: id, name });

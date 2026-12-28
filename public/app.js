@@ -565,6 +565,8 @@ async function createInvite() {
     if (!response.ok) throw new Error(data.error || "Nie udało się utworzyć zaproszenia.");
     const url = new URL("/", location.origin);
     url.searchParams.set("join", data.token);
+    const ownUrl = new URL(url); ownUrl.searchParams.set("owntracks","1");
+    const ownLink = document.querySelector("#invite-owntracks"); ownLink.hidden=false; ownLink.href=ownUrl.href; ownLink.textContent="Link do konfiguracji OwnTracks (ten sam kod jest jednorazowy)";
     inviteOutput.hidden = false;
     inviteOutput.querySelector(".invite-link").textContent = url.href;
     inviteOutput.querySelector(".invite-copy").onclick = async () => {
@@ -669,6 +671,7 @@ if (joinForm) {
     login.hidden = true;
     app.hidden = true;
     joinTokenInput.value = queryToken;
+    if(new URLSearchParams(location.search).get("owntracks")==="1"){document.querySelector("#join-owntracks").checked=true;}
   } else if (localStorage.getItem("gps_device_token")) {
     senderPanel.hidden = false;
     login.hidden = true;
@@ -684,10 +687,21 @@ if (joinForm) {
     try {
       const response = await fetch("/.netlify/functions/join", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: joinTokenInput.value, name: joinForm.querySelector("#join-name").value })
+        body: JSON.stringify({ token: joinTokenInput.value, name: joinForm.querySelector("#join-name").value, platform: document.querySelector("#join-owntracks").checked ? "OwnTracks" : "PWA" })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Nie udało się dołączyć.");
+      if(document.querySelector("#join-owntracks").checked){
+        const config={_type:"configuration",mode:3,url:location.origin+"/.netlify/functions/owntracks-device",auth:true,username:data.deviceId,password:data.deviceToken,monitoring:2};
+        const bytes=new TextEncoder().encode(JSON.stringify(config)); const encoded=btoa(String.fromCharCode(...bytes));
+        const link="owntracks:///config?inline="+encoded;
+        history.replaceState({},"","/"); joinForm.hidden=true;
+        const panel=document.querySelector("#owntracks-config"); panel.hidden=false;
+        const open=document.querySelector("#owntracks-open");open.href=link;
+        document.querySelector("#owntracks-file").onclick=()=>{const blob=new Blob([JSON.stringify(config)],{type:"application/json"});const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download="gps-owntracks.otrc";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+        const qr=document.querySelector("#owntracks-qr"); if(window.QRCode)new window.QRCode(qr,{text:link,width:220,height:220,correctLevel:window.QRCode.CorrectLevel.L});
+        return;
+      }
       localStorage.setItem("gps_device_token", data.deviceToken);
       localStorage.setItem("gps_sharing_enabled", "true");
       history.replaceState({}, "", "/");

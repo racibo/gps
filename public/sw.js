@@ -1,4 +1,4 @@
-const CACHE = "racibo-gps-v5";
+const CACHE = "racibo-gps-v6";
 const SHELL = ["/", "/index.html", "/style.css", "/app.js", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -18,6 +18,6 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET" || url.origin !== self.location.origin ||
       url.pathname.startsWith("/.netlify/functions/")) return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request).then(response => { if(response.ok){const copy=response.clone(); caches.open(CACHE).then(c=>c.put(event.request,copy));} return response; }).catch(()=>caches.match(event.request))
   );
 });
