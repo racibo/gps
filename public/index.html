@@ -64,6 +64,7 @@
         <aside>
           <h2>Śledzone urządzenia</h2><p class="hint">Pozycja, nazwa i zarządzanie telefonem w jednym miejscu.</p>
           <div id="people" class="people"></div>
+          <section class="device-management"><h3>Dodani użytkownicy i telefony</h3><div id="managed-devices" class="managed-devices"><p class="hint">Ładowanie…</p></div></section>
 
           <details class="proximity-panel device-panel"><summary>Dodaj telefon / zaproszenie QR</summary><section aria-labelledby="devices-title">
             <h2 id="devices-title">Dodaj telefon przez QR</h2>
@@ -75,13 +76,11 @@
               <button class="secondary invite-copy" type="button">Kopiuj link</button>
               <small class="invite-expiry"></small>
             </div>
-            <h3 hidden>Dodane telefony</h3>
-            <div id="managed-devices" class="managed-devices" hidden><p class="hint">Ładowanie…</p></div>
           </section></details>
 
           <details class="proximity-panel"><summary>Powiadomienia i zapisane miejsca</summary><section aria-labelledby="proximity-title">
             <h2 id="proximity-title">Powiadomienia lokalizacyjne</h2>
-            <p id="proximity-status" class="proximity-status" role="status">Alerty są wyłączone.</p>
+            <p id="proximity-status" class="proximity-status" role="status">Alerty są wyłączone.</p><label for="alert-message-template">Własny tekst powiadomienia</label><textarea id="alert-message-template" rows="2" maxlength="180" placeholder="{name} jest teraz w okolicy {place}"></textarea><p class="hint">Znaczniki: {name} — osoba, {place} — miejsce, {event} — rodzaj zdarzenia.</p>
             <label class="check-row"><input id="alert-near-me" type="checkbox" checked> Ktoś jest blisko mnie</label>
             <label for="proximity-radius">Promień od Twojej pozycji</label>
             <select id="proximity-radius">

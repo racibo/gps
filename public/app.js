@@ -20,6 +20,8 @@ const placesEl = document.querySelector("#tracked-places");
 let trackedPlaces = JSON.parse(localStorage.getItem("gps_tracked_places") || "[]");
 let placeStates = new Map();
 const devicesEl = document.querySelector("#managed-devices");
+const mapStyles = JSON.parse(localStorage.getItem("gps_map_styles") || "{}");
+const alertTemplateInput = document.querySelector("#alert-message-template");
 const inviteButton = document.querySelector("#invite-create");
 const inviteOutput = document.querySelector("#invite-output");
 const inviteCanvas = document.querySelector("#invite-qr");
@@ -145,18 +147,20 @@ function sendAlert(title, body, tag) {
   }
 }
 
+function formatAlertMessage(item, place, eventName) {
+  const template = alertTemplateInput?.value?.trim() || "{name} jest teraz w okolicy {place}";
+  return template.replaceAll("{name}", deviceLabel(item)).replaceAll("{place}", place || "Twojej lokalizacji").replaceAll("{event}", eventName || "blisko");
+}
 function notifyNearby(item, distance) {
-  const title = "Ktoś jest blisko Ciebie";
-  const body = `${deviceLabel(item)} znajduje się około ${Math.round(distance)} m od Ciebie.`;
+  const title = "Powiadomienie lokalizacyjne";
+  const body = formatAlertMessage(item, "Ciebie", "blisko mnie");
   sendAlert(title, body, `nearby-${deviceKey(item)}`);
   proximityStatus.textContent = `${title}: ${body}`;
 }
 
 function notifyPlace(item, place, distance, leaving = false) {
-  const title = leaving ? "Opuszczenie lokalizacji" : "Ktoś jest blisko lokalizacji";
-  const body = leaving
-    ? `${deviceLabel(item)} opuścił(a) strefę „${place.name}”.`
-    : `${deviceLabel(item)} jest około ${Math.round(distance)} m od „${place.name}”.`;
+  const title = leaving ? "Opuszczenie lokalizacji" : "Wejście w okolicę lokalizacji";
+  const body = formatAlertMessage(item, place.name, leaving ? "opuszcza" : "jest w okolicy");
   sendAlert(title, body, `place-${place.id}-${deviceKey(item)}`);
   proximityStatus.textContent = `${title}: ${body}`;
 }
@@ -304,17 +308,18 @@ function renderLocations(locations) {
     const marker = markers.get(key);
     const point = [item.lat, item.lon];
     const label = deviceLabel(item);
-    const popup = `<strong>${escapeHtml(label)}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy ?? "—"} m`;
+    const popup = `<strong>${escapeHtml(mapStyles[key]?.label || label)}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy ?? "—"} m`;
     if (marker) {
       marker.setLatLng(point).setPopupContent(popup);
     } else {
-      markers.set(key, L.marker(point).addTo(map).bindPopup(popup));
+      markers.set(key, L.marker(point, { icon: createDeviceIcon(key) }).addTo(map).bindPopup(popup));
     }
+    if (marker) marker.setIcon(createDeviceIcon(key));
 
     const card = document.createElement("article");
     card.className = "person";
     const title = document.createElement("strong");
-    title.textContent = label;
+    title.textContent = mapStyles[key]?.label || label;
     const details = document.createElement("small");
     details.textContent = `Odebrano: ${formatDate(item.receivedAt)} · dokładność: ${item.accuracy ?? "—"} m`;
     const focus = document.createElement("button");
@@ -324,7 +329,28 @@ function renderLocations(locations) {
       map.setView(point, Math.max(map.getZoom(), 15));
       markers.get(key)?.openPopup();
     });
-    card.append(title, details, focus);
+    const editor = document.createElement("details");
+    editor.className = "device-appearance";
+    const summary = document.createElement("summary"); summary.textContent = "Wygląd na mapie";
+    const iconLabel = document.createElement("label"); iconLabel.textContent = "Ikona (emoji)";
+    const iconInput = document.createElement("input"); iconInput.maxLength = 8; iconInput.value = mapStyles[key]?.icon || "📍";
+    const captionLabel = document.createElement("label"); captionLabel.textContent = "Podpis na mapie";
+    const captionInput = document.createElement("input"); captionInput.maxLength = 48; captionInput.value = mapStyles[key]?.label || label;
+    const saveStyle = document.createElement("button"); saveStyle.type = "button"; saveStyle.className = "secondary"; saveStyle.textContent = "Zapisz wygląd";
+    saveStyle.addEventListener("click", () => { mapStyles[key] = { icon: iconInput.value.trim().slice(0,8) || "📍", label: captionInput.value.trim().slice(0,48) || label }; localStorage.setItem("gps_map_styles", JSON.stringify(mapStyles)); renderLocations(latestLocations); });
+    editor.append(summary, iconLabel, iconInput, captionLabel, captionInput, saveStyle);
+    const removePosition = document.createElement("button"); removePosition.type = "button"; removePosition.className = "secondary"; removePosition.textContent = "Usuń zapisaną lokalizację";
+    removePosition.addEventListener("click", async () => {
+      if (!confirm("Usunąć ostatnią zapisaną pozycję „" + label + "”? Telefon pozostanie podłączony.")) return;
+      removePosition.disabled = true;
+      try {
+        const response = await fetch("/.netlify/functions/delete-location", { method: "DELETE", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ device: item.device, trackerId: item.trackerId }) });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Nie udało się usunąć lokalizacji.");
+        await loadLocations();
+      } catch (error) { alert(error.message); removePosition.disabled = false; }
+    });
+    card.append(title, details, focus, editor, removePosition);
     peopleEl.append(card);
   }
   for (const [key, marker] of markers) {
@@ -345,6 +371,11 @@ function renderLocations(locations) {
     empty.textContent = "Gdy OwnTracks wyśle pierwszą pozycję, urządzenie pojawi się tutaj.";
     peopleEl.append(empty);
   }
+}
+
+function createDeviceIcon(key) {
+  const icon = escapeHtml(mapStyles[key]?.icon || "📍");
+  return L.divIcon({ className: "gps-device-icon", html: `<span>${icon}</span>`, iconSize: [38,42], iconAnchor: [19,40], popupAnchor: [0,-38] });
 }
 
 function escapeHtml(value) {
@@ -372,6 +403,7 @@ document.querySelector("#logout").addEventListener("click", () => {
   showLogin();
 });
 
+if (alertTemplateInput) { alertTemplateInput.value = localStorage.getItem("gps_alert_message_template") || "{name} jest teraz w okolicy {place}"; alertTemplateInput.addEventListener("change", () => localStorage.setItem("gps_alert_message_template", alertTemplateInput.value.slice(0,180))); }
 alertNearMe.checked = nearMeEnabled;
 alertAtPlaces.checked = atPlacesEnabled;
 alertLeavePlaces.checked = leavePlacesEnabled;
@@ -472,6 +504,7 @@ function addCurrentPlace() {
 
 async function loadDevices() {
   if (!token || !devicesEl) return;
+  devicesEl.hidden = false;
   try {
     const response = await fetch("/.netlify/functions/devices", {
       headers: { Authorization: `Bearer ${token}` }, cache: "no-store"
@@ -529,9 +562,9 @@ async function loadDevices() {
       const revoke = document.createElement("button");
       revoke.type = "button";
       revoke.className = "secondary";
-      revoke.textContent = "Odłącz";
+      revoke.textContent = "Usuń użytkownika";
       revoke.addEventListener("click", async () => {
-        if (!confirm(`Odłączyć urządzenie „${device.name}”? Przestanie wysyłać lokalizację.`)) return;
+        if (!confirm(`Usunąć użytkownika „${device.name}” wraz z dostępem i zapisaną lokalizacją? Tej operacji nie można cofnąć.`)) return;
         const result = await fetch("/.netlify/functions/devices", {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
