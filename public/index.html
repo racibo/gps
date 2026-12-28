@@ -10,7 +10,10 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="/style.css">
   <title>GPS — lokalizacje</title>
-</head>
+<style>
+@media(min-width:761px){#app .layout{grid-template-columns:minmax(0,1fr) minmax(290px,340px);align-items:start}#app .map-stage{grid-column:1;grid-row:1;position:sticky;top:10px}#app aside{grid-column:2;grid-row:1;max-height:calc(100dvh - 100px);overflow:auto}}
+#app .map-stage{min-width:0}#app #map{height:calc(100dvh - 145px);min-height:480px}#app .map-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}#app .map-heading strong{margin-right:auto}#app .map-heading button{font-size:.8rem;padding:8px 10px}#app details>summary{cursor:pointer;font-weight:650;padding:4px 0;list-style-position:inside}#app details[open]>summary{margin-bottom:14px}#app details .proximity-panel{margin-top:0;border:0;padding:0}#app aside>h2{margin-bottom:4px}#app .statusline{padding-bottom:8px}#app .attribution{margin:4px 0}#app .map-stage.expanded{position:fixed;inset:0;z-index:1000;background:#101923;padding:12px;padding-top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column}#app .map-stage.expanded #map{height:auto;min-height:0;flex:1}body.map-expanded{overflow:hidden}@media(max-width:760px){#app .layout{display:flex;flex-direction:column;gap:10px}#app #map{height:calc(100dvh - 165px);min-height:350px;max-height:none}#app .map-stage.expanded #map{max-height:none}#app aside{padding:12px}#app .map-heading{gap:6px}#app .map-heading button{padding:7px 8px}#app .statusline{font-size:.75rem}}
+</style></head>
 <body>
   <header class="topbar">
     <div>
@@ -57,11 +60,12 @@
         <span id="updated"></span>
       </div>
       <div class="layout">
+        <div class="map-stage"><div class="map-heading"><strong>Mapa lokalizacji</strong><button id="map-fit" class="secondary" type="button">Pokaż wszystkie</button><button id="map-expand" class="secondary" type="button" aria-pressed="false">Powiększ mapę</button></div><div id="map" aria-label="Mapa lokalizacji"></div><p class="attribution">Podkład mapowy © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</p></div>
         <aside>
           <h2>Śledzone urządzenia</h2><p class="hint">Pozycja, nazwa i zarządzanie telefonem w jednym miejscu.</p>
           <div id="people" class="people"></div>
 
-          <section class="proximity-panel device-panel" aria-labelledby="devices-title">
+          <details class="proximity-panel device-panel"><summary>Dodaj telefon / zaproszenie QR</summary><section aria-labelledby="devices-title">
             <h2 id="devices-title">Dodaj telefon przez QR</h2>
             <p class="hint">Utwórz jednorazowe zaproszenie. Znajomy skanuje kod, nadaje telefonowi nazwę i zezwala na udostępnianie lokalizacji. Nie musi znać ani wpisywać klucza administratora.</p>
             <button id="invite-create" type="button">Utwórz kod QR</button>
@@ -73,9 +77,9 @@
             </div>
             <h3 hidden>Dodane telefony</h3>
             <div id="managed-devices" class="managed-devices" hidden><p class="hint">Ładowanie…</p></div>
-          </section>
+          </section></details>
 
-          <section class="proximity-panel" aria-labelledby="proximity-title">
+          <details class="proximity-panel"><summary>Powiadomienia i zapisane miejsca</summary><section aria-labelledby="proximity-title">
             <h2 id="proximity-title">Powiadomienia lokalizacyjne</h2>
             <p id="proximity-status" class="proximity-status" role="status">Alerty są wyłączone.</p>
             <label class="check-row"><input id="alert-near-me" type="checkbox" checked> Ktoś jest blisko mnie</label>
@@ -101,14 +105,13 @@
             <div id="tracked-places" class="managed-devices"></div></div><div id="zones-editor"><h3>Dodaj lub edytuj lokalizację</h3><label for="zone-name">Nazwa</label><input id="zone-name" maxlength="80" placeholder="Np. Dom rodziców"><label for="zone-address">Adres lub opis (opcjonalnie)</label><input id="zone-address" maxlength="160" placeholder="Np. ul. Długa 10, Gdańsk"><div class="managed-device-actions"><button type="button" class="secondary" id="zone-map">Wskaż na mapie</button><button type="button" class="secondary" id="zone-gps">Moja pozycja</button></div><p id="zone-position" class="hint">Nie wybrano punktu.</p><label for="zone-radius">Promień (m)</label><input id="zone-radius" type="number" min="25" max="50000" value="500"><fieldset><legend>Powiadamiaj dla</legend><div id="zone-devices"></div></fieldset><label class="check-row"><input id="zone-enter" type="checkbox" checked> Wejście do strefy</label><label class="check-row"><input id="zone-exit" type="checkbox" checked> Wyjście ze strefy</label><button id="zone-save" type="button">Zapisz lokalizację</button><button id="zone-cancel" class="secondary" type="button" hidden>Anuluj edycję</button><h3>Zapisane lokalizacje</h3><div id="zones-list"></div></div>
             <button id="proximity-enable" type="button">Włącz alerty lokalizacyjne</button>
             <div hidden><p class="hint">Lokalizacje zapisują się tylko w tej przeglądarce. Pozycje urządzeń są sprawdzane przy odświeżaniu danych. Alerty wymagają uruchomionej PWA; powiadomienia systemowe wymagają zgody.</p></div><p class="hint">Ustawienia zapisują się w tej przeglądarce. Alerty działają podczas aktywnej PWA; wymagają zgody na powiadomienia.</p>
-          </section>
+          </section></details>
 
-          <button id="logout" class="secondary logout" type="button">Wyloguj</button>
+          <details class="proximity-panel"><summary>Ustawienia konta</summary>
+          <button id="logout" class="secondary logout" type="button">Wyloguj</button></details>
         </aside>
-        <div id="map" aria-label="Mapa lokalizacji"></div>
       </div>
-      <p class="attribution">Podkład mapowy © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</p>
-    </section>
+      </section>
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>\n  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
