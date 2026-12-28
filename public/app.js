@@ -775,6 +775,7 @@ function renderPeopleSettings(){
 }
 const managedByKey = new Map();
 const zoneStates = new Map();
+const zoneCircles = new Map();
 function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); }
 function zoneDevices(selected=null){
   const box=$("zone-devices"); box.replaceChildren();
@@ -789,23 +790,34 @@ $("zone-map").onclick=()=>{zonePicking=true; $("zone-position").textContent="Kli
 function initZoneMap(){if(!map || map._zonePicker)return;map._zonePicker=true;map.on("click",e=>{if(zonePicking){zonePicking=false;setZonePoint(e.latlng.lat,e.latlng.lng);}});}
 if(map)initZoneMap();
 const originalShowApp=showApp;
-showApp=function(){originalShowApp();initZoneMap();};
+showApp=function(){originalShowApp();initZoneMap();renderZones();};
 $("zone-gps").onclick=()=>navigator.geolocation.getCurrentPosition(p=>setZonePoint(p.coords.latitude,p.coords.longitude),e=>{$("zone-position").textContent="Nie udało się pobrać GPS: "+e.message;},{enableHighAccuracy:true,timeout:20000});
 function resetZone(){zoneEditing=null;zonePoint=null;zonePicking=false;$("zone-name").value="";$("zone-address").value="";$("zone-radius").value=500;$("zone-enter").checked=true;$("zone-exit").checked=true;$("zone-notify").value="system";$("zone-position").textContent="Nie wybrano punktu.";$("zone-cancel").hidden=true;zoneMarker?.remove();zoneMarker=null;zoneDevices();}
 $("zone-cancel").onclick=resetZone;
 $("zone-save").onclick=()=>{const name=$("zone-name").value.trim(),radius=Number($("zone-radius").value);const all=$("zone-devices").querySelector('input[value="*"]').checked;const devices=[...$("zone-devices").querySelectorAll('input:checked')].map(c=>c.value).filter(v=>v!=="*");if(!name||!zonePoint||!Number.isFinite(radius)||radius<25||radius>50000||(!all&&!devices.length)){ $("zone-position").textContent="Podaj nazwę, punkt, promień 25–50000 m i wybierz urządzenie.";return;}const z={id:zoneEditing||crypto.randomUUID(),name,address:$("zone-address").value.trim(),...zonePoint,radius,devices:all?null:devices,enter:$("zone-enter").checked,exit:$("zone-exit").checked,notify:$("zone-notify").value};zones=zones.filter(p=>p.id!==z.id);zones.push(z);saveZones();trackedPlaces=trackedPlaces.filter(p=>p.id!==z.id);localStorage.setItem("gps_tracked_places",JSON.stringify(trackedPlaces));zoneStates.clear();resetZone();renderZones();};
 function renderZones(){
- const box=$("zones-list");box.replaceChildren();
- if(!zones.length){const p=document.createElement("p");p.className="hint";p.textContent="Nie dodano jeszcze żadnych miejsc.";box.append(p);}
+ const box=$("zones-list");if(box)box.replaceChildren();
+ const activeZoneIds=new Set();
+ if(!zones.length&&box){const p=document.createElement("p");p.className="hint";p.textContent="Nie dodano jeszcze żadnych miejsc.";box.append(p);}
  for(const z of zones){
+  activeZoneIds.add(z.id);
+  if(map&&Number.isFinite(Number(z.lat))&&Number.isFinite(Number(z.lon))){
+   const center=[Number(z.lat),Number(z.lon)],radius=Math.max(0,Number(z.radius)||0);
+   let circle=zoneCircles.get(z.id);
+   if(circle){circle.setLatLng(center);circle.setRadius(radius);}
+   else{circle=L.circle(center,{radius,color:"#45a7f5",weight:2,opacity:.95,fillColor:"#2f80c9",fillOpacity:.16}).addTo(map);zoneCircles.set(z.id,circle);}
+   circle.bindPopup(`<strong>${escapeHtml(z.name)}</strong><br>Promień strefy: ${escapeHtml(radius)} m`);
+  }
+  if(!box)continue;
   const row=document.createElement("article");row.className="managed-device compact-item";
   const d=document.createElement("div");const n=document.createElement("strong");n.textContent=z.name;
   const m=document.createElement("small");m.textContent=[z.address,z.radius+" m",z.devices===null?"Wszystkie urządzenia":(z.devices||[]).map(k=>deviceLabel(latestLocations.find(x=>deviceKey(x)===k)||managed.map(x=>({device:"pwa",trackerId:x.id,name:x.name})).find(x=>deviceKey(x)===k)||{device:k,trackerId:""})).join(", "),[z.enter&&"wejście",z.exit&&"wyjście"].filter(Boolean).join(" / "),z.notify==="inapp"?"komunikat w aplikacji":z.notify==="off"?"bez powiadomień":"powiadomienie telefonu"].filter(Boolean).join(" · ");d.append(n,m);
   const actions=document.createElement("div");actions.className="compact-actions";
   actions.append(iconButton("⚙","Ustawienia miejsca",()=>{zoneEditing=z.id;setZonePoint(z.lat,z.lon);$("zone-name").value=z.name;$("zone-address").value=z.address||"";$("zone-radius").value=z.radius;$("zone-enter").checked=z.enter!==false;$("zone-exit").checked=z.exit!==false;$("zone-notify").value=z.notify||"system";$("zone-cancel").hidden=false;$("zones-editor-panel").open=true;zoneDevices(z.devices??null);$("zones-editor-panel").scrollIntoView({behavior:"smooth"});}));
-  actions.append(iconButton("×","Usuń miejsce",()=>{if(!confirm("Usunąć lokalizację "+z.name+"?"))return;zones=zones.filter(x=>x.id!==z.id);saveZones();trackedPlaces=trackedPlaces.filter(p=>p.id!==z.id);localStorage.setItem("gps_tracked_places",JSON.stringify(trackedPlaces));zoneStates.clear();if(zoneEditing===z.id)resetZone();renderZones();}));
+  actions.append(iconButton("×","Usuń miejsce",()=>{if(!confirm("Usunąć lokalizację "+z.name+"?"))return;zones=zones.filter(x=>x.id!==z.id);saveZones();trackedPlaces=trackedPlaces.filter(p=>p.id!==z.id);localStorage.setItem("gps_tracked_places",JSON.stringify(trackedPlaces));zoneCircles.get(z.id)?.remove();zoneCircles.delete(z.id);zoneStates.clear();if(zoneEditing===z.id)resetZone();renderZones();}));
   row.append(d,actions);box.append(row);
  }
+ for(const [id,circle] of zoneCircles){if(!activeZoneIds.has(id)){circle.remove();zoneCircles.delete(id);}}
 }
 const oldEvaluate=evaluateProximity;
 evaluateProximity=function(locations=latestLocations){oldEvaluate(locations);if(!proximityEnabled)return;for(const item of locations){if(!item.receivedAt||!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Date.now()-item.receivedAt>600000)continue;const key=deviceKey(item);if(key===ignoreDevice.value)continue;for(const z of zones){if(z.devices!==null&&!z.devices.includes(key))continue;const dist=distanceMeters(z,item),inside=dist<=z.radius,k=z.id+":"+key,prev=zoneStates.get(k);if(prev!==undefined&&prev!==inside&&((inside&&z.enter)||(!inside&&z.exit)))notifyPlace(item,z,dist,!inside);zoneStates.set(k,inside);}}};
@@ -820,5 +832,5 @@ const mapExpand=document.querySelector("#map-expand");
 function resizePrimaryMap(){requestAnimationFrame(()=>map?.invalidateSize());setTimeout(()=>map?.invalidateSize(),150);}
 mapExpand.addEventListener("click",()=>{const expanded=mapStage.classList.toggle("expanded");document.body.classList.toggle("map-expanded",expanded);mapExpand.setAttribute("aria-pressed",String(expanded));mapExpand.textContent=expanded?"Zamknij powiększenie":"Powiększ mapę";resizePrimaryMap();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mapStage.classList.contains("expanded"))mapExpand.click();});
-document.querySelector("#map-fit").addEventListener("click",()=>{const points=[...markers.values()].map(m=>m.getLatLng());if(points.length)map.fitBounds(L.latLngBounds(points).pad(.2),{maxZoom:14});});
+document.querySelector("#map-fit").addEventListener("click",()=>{const layers=[...markers.values(),...zoneCircles.values()];if(layers.length)map.fitBounds(L.featureGroup(layers).getBounds().pad(.2),{maxZoom:14});});
 if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(resizePrimaryMap);observer.observe(mapStage);}
