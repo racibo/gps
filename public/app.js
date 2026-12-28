@@ -152,9 +152,11 @@ function formatAlertMessage(item, place, eventName) {
   return template.replaceAll("{name}", deviceLabel(item)).replaceAll("{place}", place || "Twojej lokalizacji").replaceAll("{event}", eventName || "blisko");
 }
 function notifyNearby(item, distance) {
+  const key=deviceKey(item),prefs=getDeviceAlertSettings(key);
+  if(!prefs.enabled||prefs.notify==="off")return;
   const title = "Powiadomienie lokalizacyjne";
   const body = formatAlertMessage(item, "Ciebie", "blisko mnie");
-  sendAlert(title, body, `nearby-${deviceKey(item)}`);
+  if(prefs.notify==="system")sendAlert(title, body, `nearby-${key}`);
   proximityStatus.textContent = `${title}: ${body}`;
 }
 
