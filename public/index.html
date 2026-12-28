@@ -62,35 +62,58 @@
       <div class="layout">
         <div class="map-stage"><div class="map-heading"><strong>Mapa lokalizacji</strong><button id="map-fit" class="secondary" type="button">Pokaż wszystkie</button><button id="map-expand" class="secondary" type="button" aria-pressed="false">Powiększ mapę</button></div><div id="map" aria-label="Mapa lokalizacji"></div><p class="attribution">Podkład mapowy © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</p></div>
         <aside>
-          <details class="proximity-panel device-panel"><summary>Ustawienia urządzeń i osób</summary><section><h2>Śledzone urządzenia</h2><p class="hint">Pozycje, nazwy, wygląd ikon i zarządzanie telefonami.</p><div id="people" class="people"></div><section class="device-management"><h3>Dodani użytkownicy i telefony</h3><div id="managed-devices" class="managed-devices"><p class="hint">Ładowanie…</p></div></section></section></details>
+          <section class="proximity-panel settings-section">
+            <h2>Śledzone urządzenia</h2>
+            <div id="people-settings" class="managed-devices"><p class="hint">Ładowanie…</p></div>
+            <h2 class="places-heading">Śledzone miejsca</h2>
+            <div id="zones-list" class="managed-devices"></div>
+            <p id="proximity-status" class="proximity-status" role="status">Powiadomienia są wyłączone.</p>
+            <button id="proximity-enable" type="button">Włącz powiadomienia aplikacji</button>
+            <label for="alert-message-template">Treść powiadomienia</label>
+            <textarea id="alert-message-template" rows="2" maxlength="180" placeholder="{name} jest teraz w okolicy {place}"></textarea>
+            <p class="hint">Znaczniki: {name} — osoba, {place} — miejsce, {event} — zdarzenie.</p>
+          </section>
 
-          <details class="proximity-panel device-panel"><summary>Dodaj telefon / zaproszenie QR</summary><section aria-labelledby="devices-title">
-            <h2 id="devices-title">Dodaj telefon przez QR</h2>
-            <p class="hint">Utwórz jednorazowe zaproszenie. Znajomy skanuje kod, nadaje telefonowi nazwę i zezwala na udostępnianie lokalizacji. Nie musi znać ani wpisywać klucza administratora.</p>
-            <a id="invite-owntracks" hidden></a><button id="invite-create" type="button">Utwórz kod QR</button>
+          <section class="proximity-panel add-section">
+            <h2>Dodaj osobę lub miejsce</h2>
+            <h3>Dodaj osobę</h3>
+            <p class="hint">Utwórz jednorazowe zaproszenie. Znajomy skanuje kod QR, nadaje telefonowi nazwę i zezwala na udostępnianie lokalizacji.</p>
+            <a id="invite-owntracks" hidden></a>
+            <button id="invite-create" type="button">＋ Utwórz zaproszenie QR</button>
             <div id="invite-output" class="invite-output" hidden>
               <div id="invite-qr" class="invite-qr" hidden aria-label="Kod QR zaproszenia"></div>
               <p class="invite-link" tabindex="0"></p>
               <button class="secondary invite-copy" type="button">Kopiuj link</button>
               <small class="invite-expiry"></small>
             </div>
-          </section></details>
-
-          <details class="proximity-panel" open><summary>Śledzone osoby i miejsca</summary><section>
-<h2>Śledzone osoby</h2><p class="hint">Wybierz osoby, dla których mają działać alerty.</p><div id="people-settings" class="managed-devices"><p class="hint">Ładowanie…</p></div>
-<section class="device-management"><h2>Śledzone miejsca</h2><p class="hint">Każde miejsce ma własny promień, listę osób i sposób powiadomienia.</p><div id="zones-list" class="managed-devices"></div><button id="zone-add-new" type="button">＋ Dodaj śledzone miejsce</button></section>
-<details id="zones-editor-panel" class="device-appearance"><summary>Dodaj lub edytuj miejsce</summary><div id="zones-editor">
-<label for="zone-name">Nazwa miejsca</label><input id="zone-name" maxlength="80" placeholder="Np. Dom rodziców"><label for="zone-address">Adres lub opis (opcjonalnie)</label><input id="zone-address" maxlength="160" placeholder="Np. ul. Długa 10, Gdańsk">
-<div class="managed-device-actions"><button type="button" class="secondary" id="zone-map">Wskaż na mapie</button><button type="button" class="secondary" id="zone-gps">Moja pozycja</button></div><p id="zone-position" class="hint">Nie wybrano punktu.</p>
-<label for="zone-radius">Promień strefy (m)</label><input id="zone-radius" type="number" min="25" max="50000" value="200"><fieldset><legend>Powiadamiaj, gdy znajdzie się tam</legend><div id="zone-devices"></div></fieldset>
-<label class="check-row"><input id="zone-enter" type="checkbox" checked> Wejście do strefy</label><label class="check-row"><input id="zone-exit" type="checkbox" checked> Wyjście ze strefy</label>
-<label for="zone-notify">Sposób powiadomienia</label><select id="zone-notify"><option value="system">Wyskakujące powiadomienie telefonu</option><option value="inapp">Tylko komunikat w aplikacji</option><option value="off">Bez powiadomienia</option></select>
-<button id="zone-save" type="button">Zapisz miejsce</button><button id="zone-cancel" class="secondary" type="button" hidden>Anuluj edycję</button></div></details>
-<p id="proximity-status" class="proximity-status" role="status">Powiadomienia są wyłączone.</p><button id="proximity-enable" type="button">Włącz powiadomienia aplikacji</button>
-<label for="alert-message-template">Treść powiadomienia</label><textarea id="alert-message-template" rows="2" maxlength="180" placeholder="{name} jest teraz w okolicy {place}"></textarea><p class="hint">Znaczniki: {name} — osoba, {place} — miejsce, {event} — zdarzenie. Powiadomienia systemowe wymagają zgody telefonu.</p>
-<div hidden><input id="proximity-radius" value="1000"><select id="ignore-device"><option value="">Nie pomijaj</option></select><input id="alert-near-me" type="checkbox"><input id="alert-at-places" type="checkbox"><input id="alert-leave-places" type="checkbox"><input id="place-name"><select id="place-radius"><option value="500">500</option></select><button id="place-add" type="button"></button><div id="tracked-places"></div></div>
-</section></details>
-
+            <h3>Dodaj miejsce</h3>
+            <button id="zone-add-new" type="button">＋ Dodaj śledzone miejsce</button>
+            <details id="zones-editor-panel" class="device-appearance">
+              <summary>Formularz miejsca</summary>
+              <div id="zones-editor">
+                <label for="zone-name">Nazwa miejsca</label><input id="zone-name" maxlength="80" placeholder="Np. Dom rodziców">
+                <label for="zone-address">Adres lub opis (opcjonalnie)</label><input id="zone-address" maxlength="160" placeholder="Np. ul. Długa 10, Gdańsk">
+                <div class="managed-device-actions"><button type="button" class="secondary" id="zone-map">Wskaż na mapie</button><button type="button" class="secondary" id="zone-gps">Moja pozycja</button></div>
+                <p id="zone-position" class="hint">Nie wybrano punktu.</p>
+                <label for="zone-radius">Promień strefy (m)</label><input id="zone-radius" type="number" min="25" max="50000" value="200">
+                <fieldset><legend>Powiadamiaj, gdy znajdzie się tam</legend><div id="zone-devices"></div></fieldset>
+                <label class="check-row"><input id="zone-enter" type="checkbox" checked> Wejście do strefy</label>
+                <label class="check-row"><input id="zone-exit" type="checkbox" checked> Wyjście ze strefy</label>
+                <label for="zone-notify">Sposób powiadomienia</label>
+                <select id="zone-notify"><option value="system">Wyskakujące powiadomienie telefonu</option><option value="inapp">Tylko komunikat w aplikacji</option><option value="off">Bez powiadomienia</option></select>
+                <button id="zone-save" type="button">Zapisz miejsce</button>
+                <button id="zone-cancel" class="secondary" type="button" hidden>Anuluj edycję</button>
+              </div>
+            </details>
+          </section>
+          <div hidden>
+            <div id="people" class="people"></div>
+            <div id="managed-devices" class="managed-devices"></div>
+            <input id="proximity-radius" value="1000">
+            <select id="ignore-device"><option value="">Nie pomijaj</option></select>
+            <input id="alert-near-me" type="checkbox"><input id="alert-at-places" type="checkbox"><input id="alert-leave-places" type="checkbox">
+            <input id="place-name"><select id="place-radius"><option value="500">500</option></select><button id="place-add" type="button"></button><div id="tracked-places"></div>
+          </div>
           <details class="proximity-panel"><summary>Ustawienia konta</summary>
           <button id="logout" class="secondary logout" type="button">Wyloguj</button></details>
         </aside>
