@@ -566,7 +566,7 @@ async function createInvite() {
     const url = new URL("/", location.origin);
     url.searchParams.set("join", data.token);
     const ownUrl = new URL(url); ownUrl.searchParams.set("owntracks","1");
-    const ownLink = document.querySelector("#invite-owntracks"); ownLink.href=ownUrl.href; ownLink.textContent="Link do konfiguracji OwnTracks (ten sam kod jest jednorazowy)";
+    const ownLink = document.querySelector("#invite-owntracks"); ownLink.hidden=false; ownLink.href=ownUrl.href; ownLink.textContent="Link do konfiguracji OwnTracks (ten sam kod jest jednorazowy)";
     inviteOutput.hidden = false;
     inviteOutput.querySelector(".invite-link").textContent = url.href;
     inviteOutput.querySelector(".invite-copy").onclick = async () => {
