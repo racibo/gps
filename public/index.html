@@ -68,6 +68,26 @@
             <details id="places-settings-disclosure" class="places-disclosure">
               <summary class="places-heading">Śledzone miejsca</summary>
               <div id="zones-list" class="managed-devices"></div>
+              <div class="tracked-place-actions">
+                <button id="zone-add-new" type="button">＋ Dodaj śledzone miejsce</button>
+                <details id="zones-editor-panel" class="device-appearance">
+                  <summary>Formularz miejsca</summary>
+                  <div id="zones-editor">
+                    <label for="zone-name">Nazwa miejsca</label><input id="zone-name" maxlength="80" placeholder="Np. Dom rodziców">
+                    <label for="zone-address">Adres lub opis (opcjonalnie)</label><input id="zone-address" maxlength="160" placeholder="Np. ul. Długa 10, Gdańsk">
+                    <div class="managed-device-actions"><button type="button" class="secondary" id="zone-map">Wskaż na mapie</button><button type="button" class="secondary" id="zone-gps">Moja pozycja</button></div>
+                    <p id="zone-position" class="hint">Nie wybrano punktu.</p>
+                    <label for="zone-radius">Promień strefy (m)</label><input id="zone-radius" type="number" min="25" max="50000" value="200"><label for="zone-color">Kolor miejsca na mapie</label><input id="zone-color" type="color" value="#45a7f5">
+                    <fieldset><legend>Powiadamiaj, gdy znajdzie się tam</legend><div id="zone-devices"></div></fieldset>
+                    <label class="check-row"><input id="zone-enter" type="checkbox" checked> Wejście do strefy</label>
+                    <label class="check-row"><input id="zone-exit" type="checkbox" checked> Wyjście ze strefy</label>
+                    <label for="zone-notify">Sposób powiadomienia</label>
+                    <select id="zone-notify"><option value="system">Wyskakujące powiadomienie telefonu</option><option value="inapp">Tylko komunikat w aplikacji</option><option value="off">Bez powiadomienia</option></select>
+                    <button id="zone-save" type="button">Zapisz miejsce</button>
+                    <button id="zone-cancel" class="secondary" type="button" hidden>Anuluj edycję</button>
+                  </div>
+                </details>
+              </div>
               <div class="place-alert-settings">
                 <p id="proximity-status" class="proximity-status" role="status">Aktywne alerty: blisko zapisanych miejsc, opuszczenie miejsc.</p>
                 <button id="proximity-enable" type="button">Włącz powiadomienia aplikacji</button>
@@ -90,25 +110,6 @@
               <button class="secondary invite-copy" type="button">Kopiuj link</button>
               <small class="invite-expiry"></small>
             </div>
-            <h3>Dodaj miejsce</h3>
-            <button id="zone-add-new" type="button">＋ Dodaj śledzone miejsce</button>
-            <details id="zones-editor-panel" class="device-appearance">
-              <summary>Formularz miejsca</summary>
-              <div id="zones-editor">
-                <label for="zone-name">Nazwa miejsca</label><input id="zone-name" maxlength="80" placeholder="Np. Dom rodziców">
-                <label for="zone-address">Adres lub opis (opcjonalnie)</label><input id="zone-address" maxlength="160" placeholder="Np. ul. Długa 10, Gdańsk">
-                <div class="managed-device-actions"><button type="button" class="secondary" id="zone-map">Wskaż na mapie</button><button type="button" class="secondary" id="zone-gps">Moja pozycja</button></div>
-                <p id="zone-position" class="hint">Nie wybrano punktu.</p>
-                <label for="zone-radius">Promień strefy (m)</label><input id="zone-radius" type="number" min="25" max="50000" value="200"><label for="zone-color">Kolor miejsca na mapie</label><input id="zone-color" type="color" value="#45a7f5">
-                <fieldset><legend>Powiadamiaj, gdy znajdzie się tam</legend><div id="zone-devices"></div></fieldset>
-                <label class="check-row"><input id="zone-enter" type="checkbox" checked> Wejście do strefy</label>
-                <label class="check-row"><input id="zone-exit" type="checkbox" checked> Wyjście ze strefy</label>
-                <label for="zone-notify">Sposób powiadomienia</label>
-                <select id="zone-notify"><option value="system">Wyskakujące powiadomienie telefonu</option><option value="inapp">Tylko komunikat w aplikacji</option><option value="off">Bez powiadomienia</option></select>
-                <button id="zone-save" type="button">Zapisz miejsce</button>
-                <button id="zone-cancel" class="secondary" type="button" hidden>Anuluj edycję</button>
-              </div>
-            </details>
           </section>
           <div hidden>
             <div id="people" class="people"></div>
