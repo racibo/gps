@@ -115,7 +115,9 @@ async function checkPersonalZones(item) {
       const state = await events.get(stateKey, { type: "json" });
       const distance = distanceMeters(Number(item.lat), Number(item.lon), Number(zone.lat), Number(zone.lon));
       const inside = distance <= Number(zone.radius || 200);
-      const pushAllowed = zone.notify !== "off" && zone.notify !== "inapp";
+      const aliases = [deviceKey, "pwa:" + itemId, "PWA:" + itemId];
+      const preference = aliases.map(key => config.deviceSettings?.[key]).find(Boolean) || {};
+      const pushAllowed = preference.enabled !== false && preference.places !== false && preference.notify !== "off" && preference.notify !== "inapp" && zone.notify !== "off" && zone.notify !== "inapp";
       if (!state) {
         await events.setJSON(stateKey, { inside, activeEventId: null, deviceKey, zoneId: zone.id, ownerDeviceId: ownerId, updatedAt: Date.now() });
         if (inside && zone.enter !== false) {
