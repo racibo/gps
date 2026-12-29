@@ -28,7 +28,7 @@ export default async (request) => {
         const device = await db.get(item.key, { type: "json" });
         if (!device || device.revokedAt) return null;
         const location = await locationStore.get("location:pwa:" + device.id, { type: "json" });
-        return { id: device.id, name: device.name, createdAt: device.createdAt, lastSeenAt: location?.receivedAt || device.lastSeenAt || null, platform: device.platform };
+        return { id: device.id, name: device.name, createdAt: device.createdAt, lastSeenAt: location?.receivedAt || device.lastSeenAt || null, platform: device.platform, visibleTo: Array.isArray(device.visibleTo) ? device.visibleTo : [] };
       }))).filter(Boolean);
       return json({ devices });
     }
@@ -49,9 +49,13 @@ export default async (request) => {
       const device = await db.get("device:" + id, { type: "json" });
       if (!device || device.revokedAt) return json({ error: "Urządzenie nie istnieje." }, 404);
       device.name = name;
+      if (Array.isArray(body.visibleTo)) {
+        const allowed = new Set((await db.list({ prefix: "device:" })).blobs.map(item => item.key.slice("device:".length)));
+        device.visibleTo = [...new Set(body.visibleTo.map(String).filter(target => target !== id && allowed.has(target)))];
+      }
       device.updatedAt = Date.now();
       await db.setJSON("device:" + id, device);
-      return json({ ok: true, id, name });
+      return json({ ok: true, id, name, visibleTo: device.visibleTo || [] });
     }
     if (request.method === "DELETE") {
       const body = await request.json().catch(() => ({}));
