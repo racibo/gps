@@ -6,7 +6,7 @@ const hash = value => createHash("sha256").update(String(value)).digest("hex");
 const jsonKey = (value) => String(value ?? "").slice(0, 180);
 function configurePush(){
   const publicKey=process.env.VAPID_PUBLIC_KEY||"",privateKey=process.env.VAPID_PRIVATE_KEY||"",subject=process.env.VAPID_SUBJECT||"mailto:admin@example.com";
-  if(!publicKey||!privateKey)return false;
+  if(!publicKey||!privateKey||!process.env.VAPID_SUBJECT)return false;
   webpush.setVapidDetails(subject,publicKey,privateKey);return true;
 }
 async function sendPush(payload){
