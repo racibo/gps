@@ -265,7 +265,7 @@ async function checkNearbyDevices(updatedItem, settings) {
         body,
         tag: "gps-nearby-" + hash(pair.join("|")).slice(0, 20),
         url: "/?showMap=1"
-      }, recipients);
+      }, recipients, false);
     } catch (error) {
       console.error("GPS proximity push failed", error);
     }
