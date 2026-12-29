@@ -911,6 +911,7 @@ async function setupPush(){
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(pushPublicKey)});
   const saved=await fetch("/.netlify/functions/push-subscriptions",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({subscription})});
   if(!saved.ok)throw new Error("Nie udało się zapisać subskrypcji.");
+  proximityEnabled=true;localStorage.setItem("gps_proximity_enabled","true");saveZones();proximityButton.textContent="Wyłącz powiadomienia aplikacji";
   status.textContent="Powiadomienia Androida są włączone.";button.textContent="Powiadomienia włączone";
  }catch(e){status.textContent=e.message||"Nie udało się włączyć powiadomień.";}
  finally{button.disabled=false;}
