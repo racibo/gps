@@ -48,7 +48,7 @@ export default async request => {
     if (request.method === "GET") {
       const config = await store.get(key, { type: "json" }) || {};
       return json({ zones: Array.isArray(config.zones) ? config.zones : [], enabled: config.enabled === true,
-        atPlacesEnabled: config.atPlacesEnabled !== false, leavePlacesEnabled: config.leavePlacesEnabled !== false });
+        atPlacesEnabled: config.atPlacesEnabled !== false, leavePlacesEnabled: config.leavePlacesEnabled !== false, deviceSettings: config.deviceSettings || {} });
     }
     const body = await request.json().catch(() => ({}));
     if (!Array.isArray(body.zones) || body.zones.length > 200) return json({ error: "Nieprawidłowa lista miejsc." }, 400);
@@ -57,6 +57,14 @@ export default async request => {
       enabled: body.enabled === true,
       atPlacesEnabled: body.atPlacesEnabled !== false,
       leavePlacesEnabled: body.leavePlacesEnabled !== false,
+      deviceSettings: Object.fromEntries(Object.entries(body.deviceSettings && typeof body.deviceSettings === "object" ? body.deviceSettings : {}).filter(([key]) => {
+        const id = String(key).split(":").at(-1);
+        return [identity.device.id, ...(Array.isArray(identity.device.visibleTo) ? identity.device.visibleTo : [])].some(value => value === id || value.startsWith(id) || id.startsWith(value.slice(0, 8)));
+      }).slice(0, 100).map(([key, value]) => [key, {
+        enabled: value?.enabled !== false,
+        places: value?.places !== false,
+        notify: value?.notify === "off" || value?.notify === "inapp" ? value.notify : "system"
+      }])),
       updatedAt: Date.now()
     };
     await store.setJSON(key, config);
