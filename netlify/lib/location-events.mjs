@@ -85,7 +85,58 @@ export async function recordLocationEvent(item) {
     }
   }
 
+  await checkPersonalZones(item);
   if (alertsEnabled) await checkNearbyDevices(item, deviceSettings);
+}
+
+
+async function checkPersonalZones(item) {
+  const configs = getStore({ name: "gps-user-config", consistency: "strong" });
+  const access = getStore({ name: "gps-access", consistency: "strong" });
+  const listed = await configs.list({ prefix: "zones:" });
+  const itemId = String(item.trackerId || "");
+  const deviceKey = String(item.device) + ":" + itemId;
+  const events = getStore({ name: "gps-events", consistency: "strong" });
+  for (const blob of listed.blobs) {
+    const ownerId = blob.key.slice("zones:".length);
+    const config = await configs.get(blob.key, { type: "json" });
+    if (!config || config.enabled !== true || !Array.isArray(config.zones)) continue;
+    const owner = await access.get("device:" + ownerId, { type: "json" });
+    if (!owner || owner.revokedAt) continue;
+    const permitted = new Set([ownerId, ...(Array.isArray(owner.visibleTo) ? owner.visibleTo : [])]);
+    if (!permitted.has(itemId)) continue;
+    for (const zone of config.zones) {
+      if (!zone?.id || !Number.isFinite(Number(zone.lat)) || !Number.isFinite(Number(zone.lon))) continue;
+      if (Array.isArray(zone.devices) && !zone.devices.some(key => {
+        const value = String(key).split(":").at(-1);
+        return value === itemId || value === itemId.slice(0, 8);
+      })) continue;
+      const stateKey = "personal-state:" + hash(ownerId + ":" + zone.id + ":" + deviceKey);
+      const state = await events.get(stateKey, { type: "json" });
+      const distance = distanceMeters(Number(item.lat), Number(item.lon), Number(zone.lat), Number(zone.lon));
+      const inside = distance <= Number(zone.radius || 200);
+      const pushAllowed = zone.notify !== "off" && zone.notify !== "inapp";
+      if (!state) {
+        await events.setJSON(stateKey, { inside, activeEventId: null, deviceKey, zoneId: zone.id, ownerDeviceId: ownerId, updatedAt: Date.now() });
+        if (inside && zone.enter !== false) {
+          await createEvent(events, item, zone, "arrived", stateKey, null, config.atPlacesEnabled !== false && pushAllowed, [ownerId]);
+        }
+        continue;
+      }
+      if (state.inside === inside || Date.now() - Number(state.updatedAt || 0) < PLACE_REPEAT_MS) continue;
+      const type = inside ? "arrived" : "left";
+      const enabled = inside ? config.atPlacesEnabled !== false : config.leavePlacesEnabled !== false;
+      if ((inside && zone.enter === false) || (!inside && zone.exit === false)) {
+        if (state.activeEventId) {
+          const old = await events.get("event:" + state.activeEventId, { type: "json" });
+          if (old) { old.status = "completed"; old.endedAt = Date.now(); await events.setJSON("event:" + state.activeEventId, old); }
+        }
+        await events.setJSON(stateKey, { ...state, inside, activeEventId: null, updatedAt: Date.now() });
+        continue;
+      }
+      await createEvent(events, item, zone, type, stateKey, state.activeEventId, enabled && pushAllowed, [ownerId]);
+    }
+  }
 }
 
 function distanceMeters(lat1, lon1, lat2, lon2) {
@@ -164,7 +215,7 @@ async function checkNearbyDevices(updatedItem, settings) {
   }
 }
 
-async function createEvent(store, item, zone, type, stateKey, previousId, pushAllowed) {
+async function createEvent(store, item, zone, type, stateKey, previousId, pushAllowed, recipientDeviceIds = null) {
   const now = Date.now();
   if (previousId) {
     const old = await store.get("event:" + previousId, { type: "json" });
@@ -172,7 +223,7 @@ async function createEvent(store, item, zone, type, stateKey, previousId, pushAl
   }
   const id = randomUUID(), deviceName = jsonKey(item.name || item.trackerId);
   const event = {
-    id, type, status: "active", deviceKey: `${item.device}:${item.trackerId}`,
+    id, type, status: "active", deviceKey: `${item.device}:${item.trackerId}`, ownerDeviceId: recipientDeviceIds?.[0] || null,
     deviceName, zoneId: zone.id, zoneName: jsonKey(zone.name || "zapisanym miejscu"),
     occurredAt: now, endedAt: null, lat: Number(item.lat), lon: Number(item.lon)
   };
@@ -180,7 +231,7 @@ async function createEvent(store, item, zone, type, stateKey, previousId, pushAl
   await store.setJSON(stateKey, { inside: type === "arrived", activeEventId: id, deviceKey: event.deviceKey, zoneId: zone.id, updatedAt: now });
   const body = type === "arrived" ? `${deviceName} jest w pobliżu: ${event.zoneName}` : `${deviceName} opuścił(a): ${event.zoneName}`;
   if (pushAllowed) {
-    try { await sendPush({ title: "GPS · " + (type === "arrived" ? "Dotarcie do miejsca" : "Opuszczenie miejsca"), body, tag: "gps-place-" + hash(stateKey + ":" + type).slice(0, 24), url: "/" }); }
+    try { await sendPush({ title: "GPS · " + (type === "arrived" ? "Dotarcie do miejsca" : "Opuszczenie miejsca"), body, tag: "gps-place-" + hash(stateKey + ":" + type).slice(0, 24), url: "/" }, recipientDeviceIds); }
     catch (error) { console.error("GPS push setup failed", error); }
   }
 }
