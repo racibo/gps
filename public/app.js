@@ -237,6 +237,13 @@ if (token) {
   loadEvents();
   pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
   if (proximityEnabled && nearMeEnabled) startGeolocation();
+} else if (localStorage.getItem("gps_device_token") && new URLSearchParams(location.search).get("showMap") === "1") {
+  token = localStorage.getItem("gps_device_token");
+  senderPanel.hidden = true;
+  document.body.classList.add("device-map-view");
+  showApp();
+  loadLocations();
+  pollHandle = setInterval(loadLocations, 30000);
 }
 proximityButton.textContent = proximityEnabled ? "Wyłącz powiadomienia aplikacji" : "Włącz powiadomienia aplikacji";
 updateProximityStatus();
