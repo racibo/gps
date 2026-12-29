@@ -951,7 +951,7 @@ function urlBase64ToUint8Array(value){
  return bytes;
 }
 async function setupPush(){
- const status=$("push-status"),button=$("push-enable");
+ const status=$(isDeviceUser?"profile-push-status":"push-status"),button=$(isDeviceUser?"profile-push-enable":"push-enable");
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){status.textContent="Ta przeglądarka nie obsługuje Web Push.";return;}
  button.disabled=true;status.textContent="Sprawdzam konfigurację…";
  try{
@@ -973,8 +973,9 @@ async function setupPush(){
  finally{button.disabled=false;}
 }
 $("push-enable")?.addEventListener("click",setupPush);
+$("profile-push-enable")?.addEventListener("click",setupPush);
 async function restorePushStatus(){
- const status=$("push-status"),button=$("push-enable");
+ const status=$(isDeviceUser?"profile-push-status":"push-status"),button=$(isDeviceUser?"profile-push-enable":"push-enable");
  if(!status||!button||!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))return;
  if(Notification.permission==="denied"){status.textContent="Powiadomienia są zablokowane w ustawieniach przeglądarki.";return;}
  if(Notification.permission!=="granted"){status.textContent="Powiadomienia Androida nie są jeszcze włączone.";return;}
