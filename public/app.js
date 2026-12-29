@@ -244,6 +244,7 @@ async function enableProximity() {
 
   proximityEnabled = true;
   localStorage.setItem("gps_proximity_enabled", "true");
+  saveZones();
   proximityButton.textContent = "Wyłącz powiadomienia aplikacji";
   if (hasNearMeAlertDevice()) startGeolocation();
   else updateProximityStatus();
@@ -252,6 +253,7 @@ async function enableProximity() {
 function disableProximity() {
   proximityEnabled = false;
   localStorage.setItem("gps_proximity_enabled", "false");
+  saveZones();
   alertedDevices.clear();
   stopGeolocation();
   proximityButton.textContent = "Włącz powiadomienia aplikacji";
@@ -430,6 +432,7 @@ function saveAlertPreferences() {
   else if (!nearMeEnabled) stopGeolocation();
   updateProximityStatus();
   evaluateProximity();
+  saveZones();
 }
 
 function renderTrackedPlaces() {
@@ -728,18 +731,6 @@ if ("serviceWorker" in navigator) {
     .then((registration) => { serviceWorkerRegistration = registration; })
     .catch(() => {});
 }
-if (token) {
-  showApp();
-  loadLocations();
-  loadDevices();
-  saveZones();
-  loadEvents();
-  pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
-  if (proximityEnabled && nearMeEnabled) startGeolocation();
-}
-proximityButton.textContent = proximityEnabled ? "Wyłącz powiadomienia aplikacji" : "Włącz powiadomienia aplikacji";
-updateProximityStatus();
-
 
 // Unified device and geofence management. Existing places are migrated locally.
 const $ = id => document.getElementById(id);
@@ -814,7 +805,7 @@ function renderPeopleSettings(){
 const managedByKey = new Map();
 const zoneStates = new Map();
 const zoneCircles = new Map();
-function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); if(token) fetch("/.netlify/functions/zones",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({zones})}).catch(e=>console.error("Zone sync failed",e)); }
+function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); if(token) fetch("/.netlify/functions/zones",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({zones,enabled:proximityEnabled,atPlacesEnabled,leavePlacesEnabled,deviceSettings:deviceAlertSettings})}).catch(e=>console.error("Zone sync failed",e)); }
 function zoneDevices(selected=null){
   const box=$("zone-devices"); box.replaceChildren();
   const all=document.createElement("label"); all.className="check-row";
@@ -927,3 +918,15 @@ mapExpand.addEventListener("click",()=>{const expanded=mapStage.classList.toggle
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mapStage.classList.contains("expanded"))mapExpand.click();});
 document.querySelector("#map-fit").addEventListener("click",()=>{const layers=[...markers.values(),...zoneCircles.values()];if(layers.length)map.fitBounds(L.featureGroup(layers).getBounds().pad(.2),{maxZoom:14});});
 if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(resizePrimaryMap);observer.observe(mapStage);}
+
+if (token) {
+  showApp();
+  loadLocations();
+  loadDevices();
+  saveZones();
+  loadEvents();
+  pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
+  if (proximityEnabled && nearMeEnabled) startGeolocation();
+}
+proximityButton.textContent = proximityEnabled ? "Wyłącz powiadomienia aplikacji" : "Włącz powiadomienia aplikacji";
+updateProximityStatus();
