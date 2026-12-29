@@ -684,6 +684,8 @@ if ("serviceWorker" in navigator) {
 // Unified device and geofence management. Existing places are migrated locally.
 const $ = id => document.getElementById(id);
 let zones = JSON.parse(localStorage.getItem("gps_zones_v2") || "null") || trackedPlaces.map(p => ({...p,address:"",devices:null,enter:true,exit:true}));
+let sharedZones = [];
+let sharedZoneCircles = new Map();
 let zonePoint = null, zoneEditing = null, zonePicking = false, zoneMarker = null, managed = [];
 let personAlertPrefs = JSON.parse(localStorage.getItem("gps_person_alerts") || "{}");
 let deviceAlertSettings = JSON.parse(localStorage.getItem("gps_device_alert_settings") || "{}");
@@ -803,7 +805,7 @@ const zoneCircles = new Map();
 function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); if(token){const endpoint=isDeviceUser?"/.netlify/functions/device-zones":"/.netlify/functions/zones";const body={zones,enabled:proximityEnabled,atPlacesEnabled,leavePlacesEnabled,deviceSettings:deviceAlertSettings};fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)}).catch(e=>console.error("Zone sync failed",e));} }
 async function initializeZones(){
  if(isDeviceUser){
-  try{const response=await fetch("/.netlify/functions/device-zones",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Nie udało się pobrać własnych miejsc.");if(Array.isArray(data.zones)&&data.zones.length){zones=data.zones;localStorage.setItem("gps_zones_v2",JSON.stringify(zones));}proximityEnabled=data.enabled===true;atPlacesEnabled=data.atPlacesEnabled!==false;leavePlacesEnabled=data.leavePlacesEnabled!==false;localStorage.setItem("gps_proximity_enabled",String(proximityEnabled));localStorage.setItem("gps_alert_at_places",String(atPlacesEnabled));localStorage.setItem("gps_alert_leave_places",String(leavePlacesEnabled));deviceAlertSettings=data.deviceSettings||deviceAlertSettings;localStorage.setItem("gps_device_alert_settings",JSON.stringify(deviceAlertSettings));renderZones();updateProximityStatus();}catch(e){console.error("Could not load personal zones",e);}
+  try{const response=await fetch("/.netlify/functions/device-zones",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Nie udało się pobrać własnych miejsc.");if(Array.isArray(data.zones)&&data.zones.length){zones=data.zones;localStorage.setItem("gps_zones_v2",JSON.stringify(zones));}proximityEnabled=data.enabled===true;atPlacesEnabled=data.atPlacesEnabled!==false;leavePlacesEnabled=data.leavePlacesEnabled!==false;sharedZones=Array.isArray(data.sharedZones)?data.sharedZones:[];localStorage.setItem("gps_proximity_enabled",String(proximityEnabled));localStorage.setItem("gps_alert_at_places",String(atPlacesEnabled));localStorage.setItem("gps_alert_leave_places",String(leavePlacesEnabled));deviceAlertSettings=data.deviceSettings||deviceAlertSettings;localStorage.setItem("gps_device_alert_settings",JSON.stringify(deviceAlertSettings));renderZones();renderSharedZones();updateProximityStatus();}catch(e){console.error("Could not load personal zones",e);}
   saveZones();return;
  }
  if(token){
@@ -829,6 +831,29 @@ $("zone-gps").onclick=()=>navigator.geolocation.getCurrentPosition(p=>setZonePoi
 function resetZone(){zoneEditing=null;zonePoint=null;zonePicking=false;$("zone-name").value="";$("zone-address").value="";$("zone-radius").value=500;$("zone-color").value="#45a7f5";$("zone-enter").checked=true;$("zone-exit").checked=true;$("zone-notify").value="system";$("zone-position").textContent="Nie wybrano punktu.";$("zone-cancel").hidden=true;zoneMarker?.remove();zoneMarker=null;zoneDevices();restoreZoneEditor();}
 $("zone-cancel").onclick=resetZone;
 $("zone-save").onclick=()=>{const name=$("zone-name").value.trim(),radius=Number($("zone-radius").value);const all=$("zone-devices").querySelector('input[value="*"]').checked;const devices=[...$("zone-devices").querySelectorAll('input:checked')].map(c=>c.value).filter(v=>v!=="*");if(!name||!zonePoint||!Number.isFinite(radius)||radius<25||radius>50000||(!all&&!devices.length)){ $("zone-position").textContent="Podaj nazwę, punkt, promień 25–50000 m i wybierz urządzenie.";return;}const z={id:zoneEditing||crypto.randomUUID(),name,address:$("zone-address").value.trim(),color:$("zone-color").value,...zonePoint,radius,devices:all?null:devices,enter:$("zone-enter").checked,exit:$("zone-exit").checked,notify:$("zone-notify").value};zones=zones.filter(p=>p.id!==z.id);zones.push(z);saveZones();trackedPlaces=trackedPlaces.filter(p=>p.id!==z.id);localStorage.setItem("gps_tracked_places",JSON.stringify(trackedPlaces));zoneStates.clear();resetZone();renderZones();};
+function renderSharedZones(){
+ const box=$("shared-zones-list");if(!box)return;box.replaceChildren();
+ if(!sharedZones.length){const p=document.createElement("p");p.className="hint";p.textContent="Administrator nie udostępnił jeszcze miejsc grupowych.";box.append(p);}
+ const active=new Set();
+ for(const z of sharedZones){
+  active.add(z.id);
+  if(map&&Number.isFinite(Number(z.lat))&&Number.isFinite(Number(z.lon))){
+   let circle=sharedZoneCircles.get(z.id);
+   const color=z.color||"#45a7f5";
+   if(circle){circle.setLatLng([z.lat,z.lon]);circle.setRadius(Number(z.radius)||200);circle.setStyle({color,fillColor:color});}
+   else{circle=L.circle([z.lat,z.lon],{radius:Number(z.radius)||200,color,weight:2,opacity:.9,fillColor:color,fillOpacity:.12,dashArray:"5 5"}).addTo(map);sharedZoneCircles.set(z.id,circle);}
+   circle.bindPopup(`<strong>${escapeHtml(z.name)}</strong><br>Miejsce grupowe · promień ${escapeHtml(z.radius)} m`);
+  }
+  const row=document.createElement("article");row.className="managed-device compact-item";
+  const info=document.createElement("div"),name=document.createElement("strong"),meta=document.createElement("small");
+  name.textContent=z.name;meta.textContent=`Promień: ${z.radius>=1000?(z.radius/1000)+" km":z.radius+" m"} · miejsce grupowe`;
+  info.append(name,meta);
+  const focus=document.createElement("button");focus.type="button";focus.className="secondary";focus.textContent="Pokaż na mapie";
+  focus.addEventListener("click",()=>{if(map){map.setView([z.lat,z.lon],Math.max(map.getZoom(),15));sharedZoneCircles.get(z.id)?.openPopup();}});
+  row.append(info,focus);box.append(row);
+ }
+ for(const [id,circle] of sharedZoneCircles){if(!active.has(id)){circle.remove();sharedZoneCircles.delete(id);}}
+}
 function renderZones(){
  const box=$("zones-list");if(box)box.replaceChildren();
  const activeZoneIds=new Set();
@@ -867,9 +892,9 @@ function renderZones(){
 const oldEvaluate=evaluateProximity;
 evaluateProximity=function(locations=latestLocations){oldEvaluate(locations);if(!proximityEnabled)return;for(const item of locations){if(!item.receivedAt||!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Date.now()-item.receivedAt>600000)continue;const key=deviceKey(item),prefs=getDeviceAlertSettings(key);if(!prefs.enabled||!prefs.places||key===ignoreDevice.value)continue;for(const z of zones){if(z.devices!==null&&!z.devices.includes(key))continue;const dist=distanceMeters(z,item),inside=dist<=z.radius,k=z.id+":"+key,prev=zoneStates.get(k);if(prev!==undefined&&prev!==inside&&((inside&&z.enter)||(!inside&&z.exit)))notifyPlace(item,z,dist,!inside);zoneStates.set(k,inside);}}};
 const oldRender=renderLocations;
-renderLocations=function(locations){oldRender(locations);renderZones();renderPeopleSettings();};
+renderLocations=function(locations){oldRender(locations);renderZones();renderSharedZones();renderPeopleSettings();};
 
-if(map)initZoneMap();zoneDevices();renderZones();renderPeopleSettings();$("zone-add-new").addEventListener("click",()=>{resetZone();$("zones-editor-panel").open=true;$("zones-editor-panel").scrollIntoView({behavior:"smooth"});});
+if(map)initZoneMap();zoneDevices();renderZones();renderSharedZones();renderPeopleSettings();$("zone-add-new").addEventListener("click",()=>{resetZone();$("zones-editor-panel").open=true;$("zones-editor-panel").scrollIntoView({behavior:"smooth"});});
 
 
 async function loadDeviceProfile(){
@@ -989,7 +1014,7 @@ const mapExpand=document.querySelector("#map-expand");
 function resizePrimaryMap(){requestAnimationFrame(()=>map?.invalidateSize());setTimeout(()=>map?.invalidateSize(),150);}
 mapExpand.addEventListener("click",()=>{const expanded=mapStage.classList.toggle("expanded");document.body.classList.toggle("map-expanded",expanded);mapExpand.setAttribute("aria-pressed",String(expanded));mapExpand.textContent=expanded?"Zamknij powiększenie":"Powiększ mapę";resizePrimaryMap();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mapStage.classList.contains("expanded"))mapExpand.click();});
-document.querySelector("#map-fit").addEventListener("click",()=>{const layers=[...markers.values(),...zoneCircles.values()];if(layers.length)map.fitBounds(L.featureGroup(layers).getBounds().pad(.2),{maxZoom:14});});
+document.querySelector("#map-fit").addEventListener("click",()=>{const layers=[...markers.values(),...zoneCircles.values(),...sharedZoneCircles.values()];if(layers.length)map.fitBounds(L.featureGroup(layers).getBounds().pad(.2),{maxZoom:14});});
 if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(resizePrimaryMap);observer.observe(mapStage);}
 
 if (token) {
@@ -1006,6 +1031,8 @@ if (token) {
   senderPanel.hidden = true;
   document.body.classList.add("device-map-view");
   $("device-profile-panel").hidden = false;
+  $("shared-zone-section").hidden = false;
+  $("personal-zones-title").textContent = "Moje miejsca";
   $("events-panel").hidden = true;
   $("add-section").hidden = true;
   showApp();
