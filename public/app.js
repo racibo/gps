@@ -750,7 +750,7 @@ function saveDeviceAlertSettings(key,patch) {
  deviceAlertSettings[key]={...getDeviceAlertSettings(key),...patch};
  localStorage.setItem("gps_device_alert_settings",JSON.stringify(deviceAlertSettings));
  if(proximityEnabled&&hasNearMeAlertDevice())startGeolocation();else if(!hasNearMeAlertDevice())stopGeolocation();
- alertedDevices.clear();evaluateProximity();
+ alertedDevices.clear();evaluateProximity();saveZones();
 }
 function hasNearMeAlertDevice() {
  const keys=new Set([...latestLocations.map(deviceKey),...managed.map(d=>deviceKey({device:"pwa",trackerId:d.id}))]);
