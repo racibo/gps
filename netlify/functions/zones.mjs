@@ -10,5 +10,5 @@ export default async request=>{
  const body=await request.json().catch(()=>({})),zones=body.zones;
  if(!Array.isArray(zones)||zones.length>200)return json({error:"Nieprawidłowa lista miejsc."},400);
  const clean=zones.filter(z=>z&&typeof z.id==="string"&&typeof z.name==="string"&&Number.isFinite(Number(z.lat))&&Number.isFinite(Number(z.lon))&&Number.isFinite(Number(z.radius))&&Number(z.radius)>=25&&Number(z.radius)<=50000).map(z=>({id:z.id,name:z.name.slice(0,80),lat:Number(z.lat),lon:Number(z.lon),radius:Number(z.radius),devices:Array.isArray(z.devices)?z.devices.slice(0,100):null,enter:z.enter!==false,exit:z.exit!==false,notify:z.notify==="off"?"off":"system"}));
- await store.setJSON("zones",clean);return json({ok:true,count:clean.length});
+ await store.setJSON("zones",clean);await store.setJSON("alertsEnabled",body.enabled===true);await store.setJSON("atPlacesEnabled",body.atPlacesEnabled!==false);await store.setJSON("leavePlacesEnabled",body.leavePlacesEnabled!==false);await store.setJSON("deviceSettings",body.deviceSettings&&typeof body.deviceSettings==="object"?body.deviceSettings:{});return json({ok:true,count:clean.length});
 };
