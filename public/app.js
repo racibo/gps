@@ -36,6 +36,8 @@ let senderWatchId = null;
 let lastPwaSendAt = 0;
 
 let token = sessionStorage.getItem("gps_viewer_token") || "";
+let isDeviceUser = false;
+let deviceProfile = null;
 let map;
 let markers = new Map();
 let pollHandle;
@@ -382,7 +384,15 @@ form.addEventListener("submit", async (event) => {
 
 document.querySelector("#refresh").addEventListener("click", loadLocations);
 document.querySelector("#logout").addEventListener("click", () => {
-  sessionStorage.removeItem("gps_viewer_token");
+  if (isDeviceUser) {
+    localStorage.removeItem("gps_device_token");
+    localStorage.removeItem("gps_device_platform");
+    localStorage.removeItem("gps_sharing_enabled");
+    isDeviceUser = false;
+    deviceProfile = null;
+  } else {
+    sessionStorage.removeItem("gps_viewer_token");
+  }
   token = "";
   showLogin();
 });
@@ -488,7 +498,7 @@ function addCurrentPlace() {
 }
 
 async function loadDevices() {
-  if (!token) return;
+  if (!token || isDeviceUser) return;
   try {
     const response = await fetch("/.netlify/functions/devices", {
       headers: { Authorization: `Bearer ${token}` }, cache: "no-store"
@@ -589,6 +599,7 @@ function startPwaSharing() {
   if (senderWatchId !== null) return;
   localStorage.setItem("gps_sharing_enabled", "true");
   senderButton.textContent = "Zatrzymaj udostępnianie";
+  updateProfileSharingButton();
   senderStatus.textContent = "Oczekuję na pozycję GPS…";
   senderWatchId = navigator.geolocation.watchPosition(sendPwaPosition, (error) => {
     const messages = {
@@ -606,6 +617,7 @@ function stopPwaSharing() {
   localStorage.setItem("gps_sharing_enabled", "false");
   if (senderButton) senderButton.textContent = "Wznów udostępnianie";
   if (senderStatus) senderStatus.textContent = "Udostępnianie jest zatrzymane na tym telefonie.";
+  updateProfileSharingButton();
 }
 
 inviteButton?.addEventListener("click", createInvite);
@@ -800,8 +812,9 @@ function renderPeopleSettings(){
 const managedByKey = new Map();
 const zoneStates = new Map();
 const zoneCircles = new Map();
-function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); if(token) fetch("/.netlify/functions/zones",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({zones,enabled:proximityEnabled,atPlacesEnabled,leavePlacesEnabled,deviceSettings:deviceAlertSettings})}).catch(e=>console.error("Zone sync failed",e)); }
+function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); if(token && !isDeviceUser) fetch("/.netlify/functions/zones",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({zones,enabled:proximityEnabled,atPlacesEnabled,leavePlacesEnabled,deviceSettings:deviceAlertSettings})}).catch(e=>console.error("Zone sync failed",e)); }
 async function initializeZones(){
+ if(isDeviceUser){renderZones();return;}
  if(token){
   try{const response=await fetch("/.netlify/functions/zones",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(response.ok){const data=await response.json();if(!zones.length&&Array.isArray(data.zones)&&data.zones.length){zones=data.zones;localStorage.setItem("gps_zones_v2",JSON.stringify(zones));renderZones();}}}catch(e){console.error("Could not load saved zones",e);}
  }
@@ -868,6 +881,41 @@ renderLocations=function(locations){oldRender(locations);renderZones();renderPeo
 if(map)initZoneMap();zoneDevices();renderZones();renderPeopleSettings();$("zone-add-new").addEventListener("click",()=>{resetZone();$("zones-editor-panel").open=true;$("zones-editor-panel").scrollIntoView({behavior:"smooth"});});
 
 
+async function loadDeviceProfile(){
+ const profilePanel=$("device-profile-panel");
+ if(!profilePanel||!isDeviceUser)return;
+ try{
+  const response=await fetch("/.netlify/functions/device-profile",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Nie udało się pobrać ustawień urządzenia.");
+  deviceProfile=data.device;
+  $("profile-name").value=deviceProfile.name||"";
+  $("profile-source").textContent=deviceProfile.platform==="OwnTracks"?"OwnTracks — aplikacja nadająca lokalizację w tle":"GPS telefonu przez przeglądarkę PWA";
+  const own=latestLocations.find(item=>String(item.trackerId)===deviceProfile.id);
+  $("profile-last-seen").textContent=own?.receivedAt?formatDate(own.receivedAt):"Jeszcze nie odebrano pozycji";
+  $("profile-name-save").disabled=false;
+  $("profile-sharing-toggle").hidden=deviceProfile.platform==="OwnTracks";
+  updateProfileSharingButton();
+ }catch(error){$("profile-source").textContent=error.message||"Nie udało się pobrać statusu.";}
+}
+function updateProfileSharingButton(){
+ const button=$("profile-sharing-toggle");if(!button||!isDeviceUser||deviceProfile?.platform==="OwnTracks")return;
+ button.textContent=senderWatchId!==null?"Zatrzymaj udostępnianie":"Wznów udostępnianie";
+}
+$("profile-name-save")?.addEventListener("click",async()=>{
+ const button=$("profile-name-save"),name=$("profile-name").value.trim();
+ if(!name||name.length>48){$("profile-name").setCustomValidity("Nazwa musi mieć od 1 do 48 znaków.");$("profile-name").reportValidity();return;}
+ $("profile-name").setCustomValidity("");button.disabled=true;
+ try{
+  const response=await fetch("/.netlify/functions/device-profile",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({name})});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Nie udało się zmienić nazwy.");
+  deviceProfile=data.device;$("profile-name").value=deviceProfile.name;
+  await loadLocations();await loadDeviceProfile();
+  $("profile-name-status").textContent="Zapisano nazwę urządzenia.";
+ }catch(error){$("profile-name-status").textContent=error.message||"Nie udało się zapisać nazwy.";}finally{button.disabled=false;}
+});
+$("profile-sharing-toggle")?.addEventListener("click",()=>{if(senderWatchId!==null)stopPwaSharing();else startPwaSharing();});
+
 function eventDate(value){return new Intl.DateTimeFormat("pl-PL",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(value));}
 function renderEventList(target,items,active){
  const box=$(target);if(!box)return;box.replaceChildren();
@@ -887,6 +935,7 @@ function renderEventList(target,items,active){
  }
 }
 async function loadEvents(){
+ if(isDeviceUser)return;
  try{const r=await fetch("/.netlify/functions/events",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(!r.ok)throw new Error("Nie udało się pobrać historii zdarzeń.");const data=await r.json();eventRows=data.events||[];renderEventList("events-active",eventRows.filter(e=>e.status==="active"),true);renderEventList("events-history",eventRows.filter(e=>e.status==="completed").slice(0,100),false);}
  catch(e){const box=$("events-active");if(box){box.textContent=e.message;}}
 }
@@ -958,11 +1007,19 @@ if (token) {
   if (proximityEnabled && nearMeEnabled) startGeolocation();
 } else if (localStorage.getItem("gps_device_token") && new URLSearchParams(location.search).get("showMap") === "1") {
   token = localStorage.getItem("gps_device_token");
+  isDeviceUser = true;
   senderPanel.hidden = true;
   document.body.classList.add("device-map-view");
+  $("device-profile-panel").hidden = false;
+  $("events-panel").hidden = true;
+  $("add-section").hidden = true;
   showApp();
   loadLocations();
-  pollHandle = setInterval(loadLocations, 30000);
+  initializeZones();
+  loadDeviceProfile();
+  restorePushStatus();
+  if(localStorage.getItem("gps_device_platform")!=="OwnTracks" && localStorage.getItem("gps_sharing_enabled")==="true")startPwaSharing();
+  pollHandle = setInterval(()=>{loadLocations();loadDeviceProfile();},30000);
 }
 proximityButton.textContent = proximityEnabled ? "Wyłącz powiadomienia aplikacji" : "Włącz powiadomienia aplikacji";
 updateProximityStatus();
