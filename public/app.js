@@ -721,7 +721,7 @@ function renderPeopleSettings(){
   const actions=document.createElement("div");actions.className="compact-actions";
   actions.append(iconButton("🔔","Ustawienia powiadomień",()=>{openDeviceSettings=openDeviceSettings===key?null:key;openDeviceAppearance=null;renderPeopleSettings();}));
   actions.append(iconButton("⚙","Wygląd znacznika na mapie",()=>{openDeviceAppearance=openDeviceAppearance===key?null:key;openDeviceSettings=null;renderPeopleSettings();}));
-  const d=managed.find(x=>key.endsWith(":"+x.id)||key.endsWith(":"+x.id.slice(0,8)));
+  const d=isDeviceUser?null:managed.find(x=>key.endsWith(":"+x.id)||key.endsWith(":"+x.id.slice(0,8)));
   if(d){
    const rename=iconButton("✎","Zmień nazwę",()=>{
     const input=document.createElement("input");input.type="text";input.maxLength=48;input.value=d.name;input.setAttribute("aria-label","Nowa nazwa urządzenia");
@@ -880,6 +880,9 @@ async function loadDeviceProfile(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Nie udało się pobrać ustawień urządzenia.");
   deviceProfile=data.device;
+  managed=Array.isArray(data.devices)?data.devices:[];
+  renderPeopleSettings();
+  if(!zoneEditing)zoneDevices();
   $("profile-name").value=deviceProfile.name||"";
   $("profile-source").textContent=deviceProfile.platform==="OwnTracks"?"OwnTracks — aplikacja nadająca lokalizację w tle":"GPS telefonu przez przeglądarkę PWA";
   const own=latestLocations.find(item=>String(item.trackerId)===deviceProfile.id);
