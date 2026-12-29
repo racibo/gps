@@ -812,9 +812,12 @@ function renderPeopleSettings(){
 const managedByKey = new Map();
 const zoneStates = new Map();
 const zoneCircles = new Map();
-function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); if(token && !isDeviceUser) fetch("/.netlify/functions/zones",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({zones,enabled:proximityEnabled,atPlacesEnabled,leavePlacesEnabled,deviceSettings:deviceAlertSettings})}).catch(e=>console.error("Zone sync failed",e)); }
+function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); if(token){const endpoint=isDeviceUser?"/.netlify/functions/device-zones":"/.netlify/functions/zones";const body=isDeviceUser?{zones,enabled:proximityEnabled,atPlacesEnabled,leavePlacesEnabled}:{zones,enabled:proximityEnabled,atPlacesEnabled,leavePlacesEnabled,deviceSettings:deviceAlertSettings};fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)}).catch(e=>console.error("Zone sync failed",e));} }
 async function initializeZones(){
- if(isDeviceUser){renderZones();return;}
+ if(isDeviceUser){
+  try{const response=await fetch("/.netlify/functions/device-zones",{headers:{Authorization:"Bearer "+token},cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Nie udało się pobrać własnych miejsc.");if(Array.isArray(data.zones)&&data.zones.length){zones=data.zones;localStorage.setItem("gps_zones_v2",JSON.stringify(zones));}proximityEnabled=data.enabled===true;atPlacesEnabled=data.atPlacesEnabled!==false;leavePlacesEnabled=data.leavePlacesEnabled!==false;localStorage.setItem("gps_proximity_enabled",String(proximityEnabled));localStorage.setItem("gps_alert_at_places",String(atPlacesEnabled));localStorage.setItem("gps_alert_leave_places",String(leavePlacesEnabled));renderZones();updateProximityStatus();}catch(e){console.error("Could not load personal zones",e);}
+  saveZones();return;
+ }
  if(token){
   try{const response=await fetch("/.netlify/functions/zones",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(response.ok){const data=await response.json();if(!zones.length&&Array.isArray(data.zones)&&data.zones.length){zones=data.zones;localStorage.setItem("gps_zones_v2",JSON.stringify(zones));renderZones();}}}catch(e){console.error("Could not load saved zones",e);}
  }
