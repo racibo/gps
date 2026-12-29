@@ -1,6 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { recordLocationEvent } from "./lib/location-events.mjs";
+import { recordLocationEvent } from "../lib/location-events.mjs";
 const hash=v=>createHash("sha256").update(String(v)).digest("hex");
 const equal=(a,b)=>{const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y);};
 const reply=(body,status=200)=>new Response(body,{status,headers:{"Cache-Control":"no-store","Content-Type":"application/json"}});
