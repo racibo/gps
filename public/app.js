@@ -849,15 +849,16 @@ function renderEventList(target,items,active){
  if(!items.length){const p=document.createElement("p");p.className="event-empty";p.textContent=active?"Brak aktywnych zdarzeń.":"Historia jest jeszcze pusta.";box.append(p);return;}
  for(const item of items){
   const row=document.createElement("article");row.className="event-item"+(item.status==="completed"?" completed":"");
-  const top=document.createElement("div");top.className="event-top";
   const title=document.createElement("strong");
-  title.textContent=item.deviceName+" "+(active?(item.type==="arrived"?"jest w pobliżu":"jest poza"):(item.type==="arrived"?"dotarł(a) do":"opuścił(a)"))+" "+item.zoneName;
+  title.textContent=item.deviceName+" · "+(active?(item.type==="arrived"?"w pobliżu":"poza"):(item.type==="arrived"?"dotarł(a) do":"opuścił(a)"))+" "+item.zoneName;
   const status=document.createElement("span");status.className="event-status";status.textContent=item.status==="active"?"● Aktywne":"Zakończone";
-  top.append(title,status);
-  const time=document.createElement("small");time.textContent=(item.type==="arrived"?"Od ":"Od ")+eventDate(item.occurredAt)+(item.endedAt?" · do "+eventDate(item.endedAt):"");
-  const focus=document.createElement("button");focus.type="button";focus.className="secondary";focus.textContent="Pokaż miejsce";
+  const top=document.createElement("div");top.className="event-top";top.append(title,status);
+  const meta=document.createElement("div");meta.className="event-meta";
+  const time=document.createElement("small");time.textContent="Od "+eventDate(item.occurredAt)+(item.endedAt?" · do "+eventDate(item.endedAt):"");
+  const focus=document.createElement("button");focus.type="button";focus.className="event-focus";focus.textContent="Mapa";
+  focus.setAttribute("aria-label","Pokaż miejsce: "+item.zoneName);
   focus.addEventListener("click",()=>{const z=zones.find(z=>z.id===item.zoneId);if(z&&map){map.setView([z.lat,z.lon],Math.max(map.getZoom(),15));zoneCircles.get(z.id)?.openPopup();}});
-  row.append(top,time,focus);box.append(row);
+  meta.append(time,focus);row.append(top,meta);box.append(row);
  }
 }
 async function loadEvents(){
@@ -890,7 +891,7 @@ async function setupPush(){
   const saved=await fetch("/.netlify/functions/push-subscriptions",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({subscription})});
   if(!saved.ok)throw new Error("Nie udało się zapisać subskrypcji.");
   proximityEnabled=true;localStorage.setItem("gps_proximity_enabled","true");saveZones();proximityButton.textContent="Wyłącz powiadomienia aplikacji";
-  status.textContent="Powiadomienia Androida są włączone.";button.textContent="Powiadomienia włączone";
+  status.textContent="Powiadomienia włączone";button.hidden=true;
  }catch(e){status.textContent=e.message||"Nie udało się włączyć powiadomień.";}
  finally{button.disabled=false;}
 }
@@ -906,8 +907,8 @@ async function restorePushStatus(){
   if(!subscription){status.textContent="Zgoda jest już udzielona. Dokończ konfigurację powiadomień.";button.textContent="Dokończ konfigurację";return;}
   const saved=await fetch("/.netlify/functions/push-subscriptions",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({subscription})});
   if(!saved.ok)throw new Error("Nie udało się potwierdzić zapisanej subskrypcji.");
-  status.textContent="Powiadomienia Androida są już włączone.";
-  button.textContent="Powiadomienia włączone";
+  status.textContent="Powiadomienia włączone";
+  button.hidden=true;
   proximityEnabled=true;
   localStorage.setItem("gps_proximity_enabled","true");
  }catch(error){status.textContent=error.message||"Nie udało się sprawdzić powiadomień.";}
