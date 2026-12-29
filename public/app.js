@@ -380,7 +380,7 @@ form.addEventListener("submit", async (event) => {
   showApp();
   await loadLocations();
   await loadDevices();
-  await saveZones();
+  await initializeZones();
   await loadEvents();
   pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
   if (proximityEnabled && nearMeEnabled) startGeolocation();
@@ -806,6 +806,12 @@ const managedByKey = new Map();
 const zoneStates = new Map();
 const zoneCircles = new Map();
 function saveZones(){ localStorage.setItem("gps_zones_v2",JSON.stringify(zones)); if(token) fetch("/.netlify/functions/zones",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({zones,enabled:proximityEnabled,atPlacesEnabled,leavePlacesEnabled,deviceSettings:deviceAlertSettings})}).catch(e=>console.error("Zone sync failed",e)); }
+async function initializeZones(){
+ if(token){
+  try{const response=await fetch("/.netlify/functions/zones",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(response.ok){const data=await response.json();if(!zones.length&&Array.isArray(data.zones)&&data.zones.length){zones=data.zones;localStorage.setItem("gps_zones_v2",JSON.stringify(zones));renderZones();}}}catch(e){console.error("Could not load saved zones",e);}
+ }
+ saveZones();
+}
 function zoneDevices(selected=null){
   const box=$("zone-devices"); box.replaceChildren();
   const all=document.createElement("label"); all.className="check-row";
@@ -923,7 +929,7 @@ if (token) {
   showApp();
   loadLocations();
   loadDevices();
-  saveZones();
+  initializeZones();
   loadEvents();
   pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
   if (proximityEnabled && nearMeEnabled) startGeolocation();
