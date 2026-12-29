@@ -891,7 +891,7 @@ async function setupPush(){
   const saved=await fetch("/.netlify/functions/push-subscriptions",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({subscription})});
   if(!saved.ok)throw new Error("Nie udało się zapisać subskrypcji.");
   proximityEnabled=true;localStorage.setItem("gps_proximity_enabled","true");saveZones();proximityButton.textContent="Wyłącz powiadomienia aplikacji";
-  status.textContent="Powiadomienia Androida są włączone.";button.textContent="Powiadomienia włączone";
+  status.textContent="Powiadomienia włączone";button.hidden=true;
  }catch(e){status.textContent=e.message||"Nie udało się włączyć powiadomień.";}
  finally{button.disabled=false;}
 }
@@ -907,8 +907,8 @@ async function restorePushStatus(){
   if(!subscription){status.textContent="Zgoda jest już udzielona. Dokończ konfigurację powiadomień.";button.textContent="Dokończ konfigurację";return;}
   const saved=await fetch("/.netlify/functions/push-subscriptions",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({subscription})});
   if(!saved.ok)throw new Error("Nie udało się potwierdzić zapisanej subskrypcji.");
-  status.textContent="Powiadomienia Androida są już włączone.";
-  button.textContent="Powiadomienia włączone";
+  status.textContent="Powiadomienia włączone";
+  button.hidden=true;
   proximityEnabled=true;
   localStorage.setItem("gps_proximity_enabled","true");
  }catch(error){status.textContent=error.message||"Nie udało się sprawdzić powiadomień.";}
