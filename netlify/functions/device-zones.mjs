@@ -77,6 +77,8 @@ export default async request => {
         return [...permitted].some(value => value === id || value.startsWith(id) || id.startsWith(value.slice(0, 8)));
       }).slice(0, 100).map(([key, value]) => [key, {
         enabled: value?.enabled !== false,
+        nearMe: value?.nearMe === true,
+        radius: Number.isFinite(Number(value?.radius)) ? Math.max(100, Math.min(5000, Number(value.radius))) : 1000,
         places: value?.places !== false,
         notify: value?.notify === "off" || value?.notify === "inapp" ? value.notify : "system"
       }])),
