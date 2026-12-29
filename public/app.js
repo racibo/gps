@@ -895,7 +895,14 @@ async function loadEvents(){
  try{const r=await fetch("/.netlify/functions/events",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(!r.ok)throw new Error("Nie udało się pobrać historii zdarzeń.");const data=await r.json();eventRows=data.events||[];renderEventList("events-active",eventRows.filter(e=>e.status==="active"),true);renderEventList("events-history",eventRows.filter(e=>e.status==="completed").slice(0,100),false);}
  catch(e){const box=$("events-active");if(box){box.textContent=e.message;}}
 }
-function urlBase64ToUint8Array(value){const padding="=".repeat((4-value.length%4)%4);const base=(value+padding).replace(/-/g,"+").replace(/_/g,"/");const raw=atob(base);return Uint8Array.from(raw,c=>c.charCodeAt(0));}
+function urlBase64ToUint8Array(value){
+ const key=String(value||"").trim().replace(/\s+/g,"").replace(/-/g,"+").replace(/_/g,"/");
+ if(!/^[A-Za-z0-9+/]+={0,2}$/.test(key)||key.length%4===1)throw new Error("Klucz VAPID jest nieprawidłowy. W Netlify wklej sam klucz publiczny z polecenia generate-vapid-keys — bez etykiety, cudzysłowów i spacji.");
+ let raw;try{raw=atob(key+"=".repeat((4-key.length%4)%4));}catch{throw new Error("Nieprawidłowy format VAPID_PUBLIC_KEY. Wklej ponownie sam klucz publiczny wygenerowany przez web-push.");}
+ const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+ if(bytes.length!==65||bytes[0]!==4)throw new Error("VAPID_PUBLIC_KEY ma nieprawidłową długość. Oczekiwany jest 65-bajtowy klucz publiczny P-256 wygenerowany przez web-push.");
+ return bytes;
+}
 async function setupPush(){
  const status=$("push-status"),button=$("push-enable");
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){status.textContent="Ta przeglądarka nie obsługuje Web Push.";return;}
@@ -904,11 +911,12 @@ async function setupPush(){
   const cfg=await fetch("/.netlify/functions/push-subscriptions",{headers:{Authorization:"Bearer "+token},cache:"no-store"}).then(r=>r.json());
   if(!cfg.publicKey){status.textContent="Powiadomienia serwerowe wymagają konfiguracji kluczy VAPID w Netlify.";button.disabled=false;return;}
   pushPublicKey=cfg.publicKey;
+  const applicationServerKey=urlBase64ToUint8Array(pushPublicKey);
   const permission=await Notification.requestPermission();
   if(permission!=="granted"){status.textContent="Brak zgody na powiadomienia.";button.disabled=false;return;}
   const registration=await navigator.serviceWorker.ready;serviceWorkerRegistration=registration;
   let subscription=await registration.pushManager.getSubscription();
-  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(pushPublicKey)});
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
   const saved=await fetch("/.netlify/functions/push-subscriptions",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({subscription})});
   if(!saved.ok)throw new Error("Nie udało się zapisać subskrypcji.");
   proximityEnabled=true;localStorage.setItem("gps_proximity_enabled","true");saveZones();proximityButton.textContent="Wyłącz powiadomienia aplikacji";
