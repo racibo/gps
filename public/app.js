@@ -906,6 +906,7 @@ async function loadDeviceProfile(){
   if(!response.ok)throw new Error(data.error||"Nie udało się pobrać ustawień urządzenia.");
   deviceProfile=data.device;
   managed=Array.isArray(data.devices)?data.devices:[];
+  renderLocations(latestLocations);
   renderPeopleSettings();
   if(!zoneEditing)zoneDevices();
   $("profile-name").value=deviceProfile.name||"";
