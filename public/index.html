@@ -15,6 +15,7 @@
 #app .map-stage{min-width:0}#app #map{height:58dvh;min-height:360px;max-height:680px}#app .map-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}#app .map-heading strong{margin-right:auto}#app .map-heading button{font-size:.8rem;padding:8px 10px}#app details>summary{cursor:pointer;font-weight:650;padding:4px 0;list-style-position:inside}#app details[open]>summary{margin-bottom:14px}#app details .proximity-panel{margin-top:0;border:0;padding:0}#app aside>h2{margin-bottom:4px}#app .statusline{padding-bottom:8px}#app .attribution{margin:4px 0}#app .map-stage.expanded{position:fixed;inset:0;z-index:1000;background:#101923;padding:12px;padding-top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column}#app .map-stage.expanded #map{height:auto;min-height:0;flex:1}body.map-expanded{overflow:hidden}@media(max-width:760px){#app .layout{display:flex;flex-direction:column;gap:10px}#app #map{height:40dvh;min-height:260px;max-height:420px}#app .map-stage.expanded #map{max-height:none}#app aside{padding:12px}#app .map-heading{gap:6px}#app .map-heading button{padding:7px 8px}#app .statusline{font-size:.75rem}}
 
 .device-map-view #app .layout{display:block}.device-map-view #app .map-stage{position:static}.device-map-view #app #map{height:75dvh;max-height:none}.device-map-view #app aside{display:none}
+ .device-map-view #app .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.device-map-view #app .map-stage{position:static}.device-map-view #app #map{height:62dvh;min-height:320px;max-height:none}.device-map-view #app aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;padding:12px}.device-map-view #app aside>.proximity-panel{min-width:0}.device-map-view #app #device-profile-panel{display:block}.device-map-view #app .settings-section{display:block}.device-map-view #app .settings-section .places-disclosure{margin-top:12px}
 </style></head>
 <body>
   <header class="topbar">
@@ -67,14 +68,25 @@
       <div class="layout">
         <div class="map-stage"><div class="map-heading"><strong>Mapa lokalizacji</strong><button id="map-fit" class="secondary" type="button">Pokaż wszystkie</button><button id="map-expand" class="secondary" type="button" aria-pressed="false">Powiększ mapę</button></div><div id="map" aria-label="Mapa lokalizacji"></div><p class="attribution">Podkład mapowy © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</p></div>
         <aside>
-          <section class="proximity-panel events-panel">
+          <section id="device-profile-panel" class="proximity-panel" hidden>
+            <h2>Moje urządzenie</h2>
+            <label for="profile-name">Nazwa widoczna na mapie</label>
+            <input id="profile-name" maxlength="48" autocomplete="nickname" placeholder="Np. Telefon taty">
+            <button id="profile-name-save" type="button">Zapisz nazwę</button>
+            <p id="profile-name-status" class="hint" role="status"></p>
+            <p class="hint">Źródło lokalizacji: <strong id="profile-source">Sprawdzam…</strong></p>
+            <p class="hint">Ostatnia pozycja: <strong id="profile-last-seen">Sprawdzam…</strong></p>
+            <button id="profile-sharing-toggle" class="secondary" type="button" hidden>Wznów udostępnianie</button>
+            <p class="hint">OwnTracks służy wyłącznie do przesyłania pozycji w tle. Nazwę, mapę, miejsca i alerty obsługujesz tutaj.</p>
+          </section>
+          <section id="events-panel" class="proximity-panel events-panel">
             <h2>Zdarzenia lokalizacyjne</h2>
             <div class="events-actions"><button id="push-enable" type="button">Włącz powiadomienia Androida</button><span id="push-status" class="hint" role="status"></span></div>
             <h3>Teraz</h3><div id="events-active" class="events-list"><p class="hint">Ładowanie…</p></div>
             <details id="events-history-details"><summary>Historia</summary><div id="events-history" class="events-list"><p class="hint">Ładowanie…</p></div></details>
           </section>
           <section class="proximity-panel settings-section">
-            <h2>Śledzone urządzenia i miejsca</h2>
+            <h2>Osoby i miejsca</h2>
             <div id="people-settings" class="managed-devices"><p class="hint">Ładowanie…</p></div>
             <details id="places-settings-disclosure" class="places-disclosure">
               <summary class="places-heading">Śledzone miejsca</summary>
@@ -109,7 +121,7 @@
             </details>
           </section>
 
-          <section class="proximity-panel add-section">
+          <section id="add-section" class="proximity-panel add-section">
             <h2>Dodaj osobę lub miejsce</h2>
             <h3>Dodaj osobę</h3>
             <p class="hint">Utwórz jednorazowe zaproszenie. Kod QR służy do zwykłego dołączenia przez stronę. Jeśli osoba ma używać OwnTracks, wyślij jej osobny link „Konfiguracja OwnTracks”. Po konfiguracji otworzy wspólną mapę z pozycjami wszystkich osób.</p>
