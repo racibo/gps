@@ -21,7 +21,7 @@ async function sendPush(payload){
 export async function recordLocationEvent(item){
   const settings=getStore("gps-config"),zones=await settings.get("zones",{type:"json"})||[];
   if(!Array.isArray(zones)||!zones.length)return;
-  const alertsEnabled=await settings.get("alertsEnabled")===true,atPlacesEnabled=await settings.get("atPlacesEnabled")!==false,leavePlacesEnabled=await settings.get("leavePlacesEnabled")!==false,deviceSettings=await settings.get("deviceSettings",{type:"json"})||{};
+  const alertsEnabled=await settings.get("alertsEnabled",{type:"json"})===true,atPlacesEnabled=await settings.get("atPlacesEnabled",{type:"json"})!==false,leavePlacesEnabled=await settings.get("leavePlacesEnabled",{type:"json"})!==false,deviceSettings=await settings.get("deviceSettings",{type:"json"})||{};
   const events=getStore("gps-events"),deviceKey=`${item.device}:${item.trackerId}`;
   for(const zone of zones){
     if(!zone?.id||!Number.isFinite(Number(zone.lat))||!Number.isFinite(Number(zone.lon)))continue;
