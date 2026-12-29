@@ -705,6 +705,7 @@ if (joinForm) {
         const config={_type:"configuration",mode:3,url:location.origin+"/.netlify/functions/owntracks-device",auth:true,username:data.deviceId,password:data.deviceToken,monitoring:2};
         const bytes=new TextEncoder().encode(JSON.stringify(config)); const encoded=btoa(String.fromCharCode(...bytes));
         const link="owntracks:///config?inline="+encoded;
+        localStorage.setItem("gps_device_token", data.deviceToken);
         history.replaceState({},"","/"); joinForm.hidden=true;
         const panel=document.querySelector("#owntracks-config"); panel.hidden=false;
         const open=document.querySelector("#owntracks-open");open.href=link;
@@ -942,6 +943,13 @@ if (token) {
   loadEvents();
   pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
   if (proximityEnabled && nearMeEnabled) startGeolocation();
+} else if (localStorage.getItem("gps_device_token") && new URLSearchParams(location.search).get("showMap") === "1") {
+  token = localStorage.getItem("gps_device_token");
+  senderPanel.hidden = true;
+  document.body.classList.add("device-map-view");
+  showApp();
+  loadLocations();
+  pollHandle = setInterval(loadLocations, 30000);
 }
 proximityButton.textContent = proximityEnabled ? "Wyłącz powiadomienia aplikacji" : "Włącz powiadomienia aplikacji";
 updateProximityStatus();
