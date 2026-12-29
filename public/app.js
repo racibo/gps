@@ -1014,7 +1014,6 @@ async function restorePushStatus(){
   proximityButton.textContent="Wyłącz powiadomienia aplikacji";
  }catch(error){status.textContent=error.message||"Nie udało się sprawdzić powiadomień.";}
 }
-if(token)restorePushStatus();
 
 const mapStage=document.querySelector(".map-stage");
 const mapExpand=document.querySelector("#map-expand");
@@ -1024,16 +1023,13 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mapStage.classList.
 document.querySelector("#map-fit").addEventListener("click",()=>{const layers=[...markers.values(),...zoneCircles.values(),...sharedZoneCircles.values()];if(layers.length)map.fitBounds(L.featureGroup(layers).getBounds().pad(.2),{maxZoom:14});});
 if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(resizePrimaryMap);observer.observe(mapStage);}
 
-if (token) {
-  showApp();
-  loadLocations();
-  loadDevices();
-  initializeZones();
-  loadEvents();
-  pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
-  if (proximityEnabled && nearMeEnabled) startGeolocation();
-} else if (localStorage.getItem("gps_device_token") && new URLSearchParams(location.search).get("showMap") === "1") {
-  token = localStorage.getItem("gps_device_token");
+const deviceMapRequested = new URLSearchParams(location.search).get("showMap") === "1";
+const storedDeviceToken = localStorage.getItem("gps_device_token") || "";
+
+// A device map URL must always select the device profile first. A previously
+// used administrator token may still exist in sessionStorage on this browser.
+if (deviceMapRequested && storedDeviceToken) {
+  token = storedDeviceToken;
   isDeviceUser = true;
   senderPanel.hidden = true;
   document.body.classList.add("device-map-view");
@@ -1044,10 +1040,19 @@ if (token) {
   $("add-section").hidden = true;
   showApp();
   loadLocations();
-  initializeZones().then(()=>restorePushStatus());
+  initializeZones().then(() => restorePushStatus());
   loadDeviceProfile();
-  if(localStorage.getItem("gps_device_platform")!=="OwnTracks" && localStorage.getItem("gps_sharing_enabled")==="true")startPwaSharing();
-  pollHandle = setInterval(()=>{loadLocations();loadDeviceProfile();},30000);
+  if (localStorage.getItem("gps_device_platform") !== "OwnTracks" && localStorage.getItem("gps_sharing_enabled") === "true") startPwaSharing();
+  pollHandle = setInterval(() => { loadLocations(); loadDeviceProfile(); }, 30000);
+} else if (token) {
+  restorePushStatus();
+  showApp();
+  loadLocations();
+  loadDevices();
+  initializeZones();
+  loadEvents();
+  pollHandle = setInterval(() => { loadLocations(); loadEvents(); }, 30000);
+  if (proximityEnabled && nearMeEnabled) startGeolocation();
 }
 proximityButton.textContent = proximityEnabled ? "Wyłącz powiadomienia aplikacji" : "Włącz powiadomienia aplikacji";
 updateProximityStatus();
