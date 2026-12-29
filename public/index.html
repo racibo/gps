@@ -27,8 +27,8 @@
 
   <main>
     <section id="login" class="login-panel">
-      <h2>Dostęp do mapy</h2>
-      <p>Ten dostęp jest przeznaczony wyłącznie dla administratora mapy. Wpisz jego prywatny klucz dostępu (VIEWER_TOKEN). Osoby dołączające telefon przez kod QR nie wpisują żadnego tokenu ani hasła.</p>
+      <h2>Panel administratora</h2>
+      <p>To prywatny ekran właściciela mapy. Jeśli otrzymałeś zaproszenie od innej osoby, otwórz bezpośrednio przesłany link zaproszenia — nie wpisuj tutaj żadnego klucza. Osoby dołączające nie potrzebują konta ani hasła.</p>
       <form id="login-form">
         <label for="token">Klucz dostępu administratora</label>
         <input id="token" type="password" autocomplete="current-password" placeholder="Wpisz klucz administratora" required>
@@ -46,7 +46,7 @@
         <input id="join-token" type="hidden">
         <button type="submit">Dołącz i udostępniaj lokalizację</button>
       </form>
-      <div id="owntracks-config" hidden><h3>Konfiguracja OwnTracks</h3><p>Zainstaluj OwnTracks, w ustawieniach Advanced włącz import konfiguracji z linku, a następnie otwórz poniższy przycisk. Potwierdź import w aplikacji. Nie udostępniaj tego kodu innym osobom.</p><a id="owntracks-open" class="button" href="#">Otwórz konfigurację w OwnTracks</a><p><button id="owntracks-push-enable" type="button">Włącz powiadomienia o spotkaniu</button></p><p id="owntracks-push-status" class="hint" role="status">Powiadomienia będą przychodzić także wtedy, gdy OwnTracks działa w tle.</p><p><button id="owntracks-file" type="button">Pobierz plik konfiguracji</button></p><div id="owntracks-qr"></div><p>Jeśli telefon nie otwiera aplikacji, użyj pliku konfiguracji. W OwnTracks zezwól na lokalizację w tle, jeśli chcesz udostępniać ją po zamknięciu strony.</p></div><p id="join-error" class="error" role="status"></p>
+      <div id="owntracks-config" hidden><h3>Konfiguracja OwnTracks</h3><p>Najpierw zainstaluj OwnTracks. Następnie otwórz konfigurację poniższym przyciskiem i potwierdź jej import w aplikacji. Nie udostępniaj linku ani kodu konfiguracji innym osobom.</p><a id="owntracks-open" class="button" href="#">1. Skonfiguruj OwnTracks</a><p class="hint">Po zatwierdzeniu konfiguracji wróć tutaj i otwórz wspólną mapę.</p><a class="button" href="/?showMap=1">2. Otwórz wspólną mapę</a><p><button id="owntracks-push-enable" type="button">Włącz powiadomienia o spotkaniu</button></p><p id="owntracks-push-status" class="hint" role="status">Powiadomienia będą przychodzić także wtedy, gdy OwnTracks działa w tle.</p><p><button id="owntracks-file" type="button">Pobierz plik konfiguracji</button></p><div id="owntracks-qr"></div><p>Jeśli telefon nie otwiera aplikacji, użyj pliku konfiguracji. W OwnTracks zezwól na lokalizację w tle, jeśli chcesz udostępniać ją po zamknięciu strony.</p></div><p id="join-error" class="error" role="status"></p>
     </section>
 
     <section id="sender-panel" class="login-panel" hidden>
@@ -112,7 +112,7 @@
           <section class="proximity-panel add-section">
             <h2>Dodaj osobę lub miejsce</h2>
             <h3>Dodaj osobę</h3>
-            <p class="hint">Utwórz jednorazowe zaproszenie. Znajomy skanuje kod QR, nadaje telefonowi nazwę i zezwala na udostępnianie lokalizacji.</p>
+            <p class="hint">Utwórz jednorazowe zaproszenie. Kod QR służy do zwykłego dołączenia przez stronę. Jeśli osoba ma używać OwnTracks, wyślij jej osobny link „Konfiguracja OwnTracks”. Po konfiguracji otworzy wspólną mapę z pozycjami wszystkich osób.</p>
             <a id="invite-owntracks" hidden></a>
             <button id="invite-create" type="button">＋ Utwórz zaproszenie QR</button>
             <div id="invite-output" class="invite-output" hidden>
