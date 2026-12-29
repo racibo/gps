@@ -890,7 +890,7 @@ function renderZones(){
  for(const [id,circle] of zoneCircles){if(!activeZoneIds.has(id)){circle.remove();zoneCircles.delete(id);}}
 }
 const oldEvaluate=evaluateProximity;
-evaluateProximity=function(locations=latestLocations){oldEvaluate(locations);if(!proximityEnabled)return;for(const item of locations){if(!item.receivedAt||!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Date.now()-item.receivedAt>600000)continue;const key=deviceKey(item),prefs=getDeviceAlertSettings(key);if(!prefs.enabled||!prefs.places||key===ignoreDevice.value)continue;for(const z of zones){if(z.devices!==null&&!z.devices.includes(key))continue;const dist=distanceMeters(z,item),inside=dist<=z.radius,k=z.id+":"+key,prev=zoneStates.get(k);if(prev!==undefined&&prev!==inside&&((inside&&z.enter)||(!inside&&z.exit)))notifyPlace(item,z,dist,!inside);zoneStates.set(k,inside);}}};
+evaluateProximity=function(locations=latestLocations){oldEvaluate(locations);if(!proximityEnabled)return;for(const item of locations){if(!item.receivedAt||!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Date.now()-item.receivedAt>600000)continue;const key=deviceKey(item),prefs=getDeviceAlertSettings(key);if(!prefs.enabled||!prefs.places||key===ignoreDevice.value)continue;for(const z of zones){if(z.devices!==null&&!z.devices.some(selected=>String(selected).split(":").at(-1)===String(item.trackerId)))continue;const dist=distanceMeters(z,item),inside=dist<=z.radius,k=z.id+":"+key,prev=zoneStates.get(k);if(prev!==undefined&&prev!==inside&&((inside&&z.enter)||(!inside&&z.exit)))notifyPlace(item,z,dist,!inside);zoneStates.set(k,inside);}}};
 const oldRender=renderLocations;
 renderLocations=function(locations){oldRender(locations);renderZones();renderSharedZones();renderPeopleSettings();};
 
