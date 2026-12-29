@@ -161,3 +161,5 @@ a { color: #91caff; }
 #app .event-item.completed .event-status{color:#aab9c5}
 #app .event-empty{color:#aab9c5;font-size:.86rem;margin:4px 0}
 #app #events-history-details>summary{margin-top:8px}
+
+@media(max-width:760px){#app .map-stage{order:2}#app aside{order:1}}
