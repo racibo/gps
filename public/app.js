@@ -882,7 +882,7 @@ function renderEventList(target,items,active){
   const row=document.createElement("article");row.className="event-item"+(item.status==="completed"?" completed":"");
   const top=document.createElement("div");top.className="event-top";
   const title=document.createElement("strong");
-  title.textContent=item.deviceName+" "+(item.type==="arrived"?"jest w pobliżu":"opuścił(a)")+" "+item.zoneName;
+  title.textContent=item.deviceName+" "+(active?(item.type==="arrived"?"jest w pobliżu":"jest poza"):(item.type==="arrived"?"dotarł(a) do":"opuścił(a)"))+" "+item.zoneName;
   const status=document.createElement("span");status.className="event-status";status.textContent=item.status==="active"?"● Aktywne":"Zakończone";
   top.append(title,status);
   const time=document.createElement("small");time.textContent=(item.type==="arrived"?"Od ":"Od ")+eventDate(item.occurredAt)+(item.endedAt?" · do "+eventDate(item.endedAt):"");
