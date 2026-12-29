@@ -23,9 +23,13 @@ export default async (request) => {
   try {
     if (request.method === "GET") {
       const listed = await db.list({ prefix: "device:" });
-      const devices = (await Promise.all(listed.blobs.map((item) => db.get(item.key, { type: "json" }))))
-        .filter((item) => item && !item.revokedAt)
-        .map(({ id, name, createdAt, lastSeenAt, platform }) => ({ id, name, createdAt, lastSeenAt, platform }));
+      const locationStore = getStore("gps-locations");
+      const devices = (await Promise.all(listed.blobs.map(async (item) => {
+        const device = await db.get(item.key, { type: "json" });
+        if (!device || device.revokedAt) return null;
+        const location = await locationStore.get("location:pwa:" + device.id, { type: "json" });
+        return { id: device.id, name: device.name, createdAt: device.createdAt, lastSeenAt: location?.receivedAt || device.lastSeenAt || null, platform: device.platform };
+      }))).filter(Boolean);
       return json({ devices });
     }
     if (request.method === "POST") {
