@@ -1,5 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { createHash, timingSafeEqual } from "node:crypto";
+import { recordLocationEvent } from "../lib/location-events.mjs";
 
 const hash = (value) => createHash("sha256").update(String(value)).digest("hex");
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -37,6 +38,7 @@ export default async (request) => {
       altitude: Number.isFinite(Number(body.altitude)) ? Number(body.altitude) : null,
       velocity: null, battery: null, reportedAt: now, receivedAt: now
     });
+    await recordLocationEvent({device:"PWA",trackerId:id.slice(0,8),name:device.name,lat,lon,receivedAt:now});
     device.lastSeenAt = now;
     await db.setJSON("device:" + id, device);
     return json({ ok: true });
