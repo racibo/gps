@@ -1,5 +1,7 @@
-const button = document.querySelector("#sender-push-enable");
-const status = document.querySelector("#sender-push-status");
+const controls = [
+  { button: document.querySelector("#sender-push-enable"), status: document.querySelector("#sender-push-status") },
+  { button: document.querySelector("#owntracks-push-enable"), status: document.querySelector("#owntracks-push-status") }
+].filter(item => item.button && item.status);
 
 function decodeVapidKey(value) {
   const base64 = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
@@ -39,16 +41,16 @@ async function enableDevicePush() {
   });
   const result = await saved.json().catch(() => ({}));
   if (!saved.ok) throw new Error(result.error || "Nie udało się zapisać powiadomień.");
-  status.textContent = "Powiadomienia o spotkaniu są włączone na tym telefonie.";
-  button.textContent = "Powiadomienia o spotkaniu włączone";
+  return "Powiadomienia o spotkaniu są włączone na tym telefonie.";
 }
 
-if (button && status) {
+for (const { button, status } of controls) {
   button.addEventListener("click", async () => {
     button.disabled = true;
     status.textContent = "Włączam powiadomienia…";
     try {
-      await enableDevicePush();
+      status.textContent = await enableDevicePush();
+      button.textContent = "Powiadomienia o spotkaniu włączone";
     } catch (error) {
       status.textContent = error.message || "Nie udało się włączyć powiadomień.";
     } finally {
