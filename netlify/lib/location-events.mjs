@@ -17,14 +17,14 @@ function configurePush() {
   return true;
 }
 
-function subscriptionMatchesDevice(subscription, deviceIds) {
-  // Older subscriptions were saved without an owner; treat them as the administrator's.
+function subscriptionMatchesDevice(subscription, deviceIds, includeAdmin = true) {
+  // Older subscriptions without an owner are treated as the administrator's.
   const owner = subscription.deviceId || "admin";
-  if (owner === "admin") return true;
+  if (owner === "admin") return includeAdmin;
   return deviceIds.some(id => id === owner || id.startsWith(owner.slice(0, 8)) || owner.startsWith(id.slice(0, 8)));
 }
 
-async function sendPush(payload, recipientDeviceIds = null) {
+async function sendPush(payload, recipientDeviceIds = null, includeAdmin = true) {
   if (!configurePush()) return;
   const store = getStore("gps-access");
   const listed = await store.list({ prefix: "push:" });
@@ -33,7 +33,7 @@ async function sendPush(payload, recipientDeviceIds = null) {
     if (!saved) return;
     const subscription = saved.subscription || saved;
     if (!subscription?.endpoint) return;
-    if (recipientDeviceIds && !subscriptionMatchesDevice(saved.subscription ? saved : { ...subscription, deviceId: "admin" }, recipientDeviceIds)) return;
+    if (recipientDeviceIds && !subscriptionMatchesDevice(saved.subscription ? saved : { ...subscription, deviceId: "admin" }, recipientDeviceIds, includeAdmin)) return;
     try {
       await webpush.sendNotification(subscription, JSON.stringify(payload));
     } catch (error) {
@@ -121,7 +121,7 @@ async function checkPersonalZones(item) {
       if (!state) {
         await events.setJSON(stateKey, { inside, activeEventId: null, deviceKey, zoneId: zone.id, ownerDeviceId: ownerId, updatedAt: Date.now() });
         if (inside && zone.enter !== false) {
-          await createEvent(events, item, zone, "arrived", stateKey, null, config.atPlacesEnabled !== false && pushAllowed, [ownerId]);
+          await createEvent(events, item, zone, "arrived", stateKey, null, config.atPlacesEnabled !== false && pushAllowed, [ownerId], false);
         }
         continue;
       }
@@ -136,7 +136,7 @@ async function checkPersonalZones(item) {
         await events.setJSON(stateKey, { ...state, inside, activeEventId: null, updatedAt: Date.now() });
         continue;
       }
-      await createEvent(events, item, zone, type, stateKey, state.activeEventId, enabled && pushAllowed, [ownerId]);
+      await createEvent(events, item, zone, type, stateKey, state.activeEventId, enabled && pushAllowed, [ownerId], false);
     }
   }
 }
@@ -217,7 +217,7 @@ async function checkNearbyDevices(updatedItem, settings) {
   }
 }
 
-async function createEvent(store, item, zone, type, stateKey, previousId, pushAllowed, recipientDeviceIds = null) {
+async function createEvent(store, item, zone, type, stateKey, previousId, pushAllowed, recipientDeviceIds = null, includeAdmin = true) {
   const now = Date.now();
   if (previousId) {
     const old = await store.get("event:" + previousId, { type: "json" });
@@ -233,7 +233,7 @@ async function createEvent(store, item, zone, type, stateKey, previousId, pushAl
   await store.setJSON(stateKey, { inside: type === "arrived", activeEventId: id, deviceKey: event.deviceKey, zoneId: zone.id, updatedAt: now });
   const body = type === "arrived" ? `${deviceName} jest w pobliżu: ${event.zoneName}` : `${deviceName} opuścił(a): ${event.zoneName}`;
   if (pushAllowed) {
-    try { await sendPush({ title: "GPS · " + (type === "arrived" ? "Dotarcie do miejsca" : "Opuszczenie miejsca"), body, tag: "gps-place-" + hash(stateKey + ":" + type).slice(0, 24), url: "/" }, recipientDeviceIds); }
+    try { await sendPush({ title: "GPS · " + (type === "arrived" ? "Dotarcie do miejsca" : "Opuszczenie miejsca"), body, tag: "gps-place-" + hash(stateKey + ":" + type).slice(0, 24), url: "/" }, recipientDeviceIds, includeAdmin); }
     catch (error) { console.error("GPS push setup failed", error); }
   }
 }
