@@ -23,6 +23,18 @@ Wymagane zmienne środowiskowe:
 
 Po zmianie zmiennych lub kodu funkcji wykonaj deploy. Dane lokalizacji i uprawnienia urządzeń są przechowywane w Netlify Blobs.
 
+## Zdarzenia lokalizacyjne i powiadomienia Androida
+
+- Zapisane strefy są synchronizowane z Netlify Blobs. Każda zmiana stref lub ustawień alertów aktualizuje konfigurację serwerową.
+- Gdy telefon wyśle nową pozycję, funkcja serwerowa wykrywa wejście do strefy lub wyjście z niej. Zdarzenie pozostaje aktywne do następnej zmiany stanu w tej strefie; poprzedni wpis zostaje wtedy oznaczony jako zakończony.
+- Historia zdarzeń jest przechowywana po stronie serwera, niezależnie od tego, czy panel GPS jest otwarty.
+- Powiadomienia Androida są wysyłane przez Web Push. Aby je uruchomić, wygeneruj klucze VAPID poleceniem `npx web-push generate-vapid-keys` i dodaj w Netlify (Site configuration → Environment variables) trzy zmienne:
+  - `VAPID_PUBLIC_KEY` — klucz publiczny,
+  - `VAPID_PRIVATE_KEY` — klucz prywatny (nie publikuj go i nie umieszczaj w repozytorium),
+  - `VAPID_SUBJECT` — kontakt, np. `mailto:twoj-adres@example.com`.
+- Po dodaniu zmiennych wykonaj nowy deploy. Następnie otwórz GPS na telefonie administratora, wybierz „Włącz powiadomienia Androida” i zaakceptuj zgodę. Subskrypcja jest zapisywana na serwerze.
+- Bez kluczy VAPID historia nadal działa, ale powiadomienia przy zamkniętej PWA nie będą wysyłane.
+
 ## Ograniczenia i prywatność
 
 - PWA wysyła lokalizację, gdy strona jest uruchomiona i ma dostęp do GPS. Android może ograniczyć aktualizacje po zablokowaniu ekranu lub zamknięciu przeglądarki; nie jest to niezawodne śledzenie w tle.
