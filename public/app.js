@@ -378,6 +378,7 @@ form.addEventListener("submit", async (event) => {
   showApp();
   await loadLocations();
   await loadDevices();
+  await saveZones();
   await loadEvents();
   pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
   if (proximityEnabled && nearMeEnabled) startGeolocation();
@@ -731,6 +732,7 @@ if (token) {
   showApp();
   loadLocations();
   loadDevices();
+  saveZones();
   loadEvents();
   pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
   if (proximityEnabled && nearMeEnabled) startGeolocation();
