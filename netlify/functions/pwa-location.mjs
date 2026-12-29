@@ -1,6 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { recordLocationEvent } from "./lib/location-events.mjs";
+import { recordLocationEvent } from "../lib/location-events.mjs";
 
 const hash = (value) => createHash("sha256").update(String(value)).digest("hex");
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
