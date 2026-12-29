@@ -711,7 +711,7 @@ function renderPeopleSettings(){
   const m=document.createElement("small");m.textContent=item.receivedAt?"Ostatnia pozycja: "+formatDate(item.receivedAt):"Oczekiwanie na pierwszą pozycję";info.append(n,m);
   const actions=document.createElement("div");actions.className="compact-actions";
   actions.append(iconButton("🔔","Ustawienia powiadomień",()=>{openDeviceSettings=openDeviceSettings===key?null:key;openDeviceAppearance=null;renderPeopleSettings();}));
-  actions.append(iconButton("⚙","Wygląd i nazwa na mapie",()=>{openDeviceAppearance=openDeviceAppearance===key?null:key;openDeviceSettings=null;renderPeopleSettings();}));
+  actions.append(iconButton("⚙","Wygląd znacznika na mapie",()=>{openDeviceAppearance=openDeviceAppearance===key?null:key;openDeviceSettings=null;renderPeopleSettings();}));
   const d=managed.find(x=>key.endsWith(":"+x.id)||key.endsWith(":"+x.id.slice(0,8)));
   if(d){
    const rename=iconButton("✎","Zmień nazwę",()=>{
