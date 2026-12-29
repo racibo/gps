@@ -128,7 +128,7 @@ async function checkPersonalZones(item) {
         }
         continue;
       }
-      if (state.inside === inside || Date.now() - Number(state.updatedAt || 0) < PLACE_REPEAT_MS) continue;
+      if (state.inside === inside || (state.activeEventId && Date.now() - Number(state.updatedAt || 0) < PLACE_REPEAT_MS)) continue;
       const type = inside ? "arrived" : "left";
       const enabled = inside ? config.atPlacesEnabled !== false : config.leavePlacesEnabled !== false;
       if ((inside && zone.enter === false) || (!inside && zone.exit === false)) {
