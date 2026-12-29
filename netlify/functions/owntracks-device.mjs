@@ -12,6 +12,6 @@ export default async request=>{
  const device=await db.get("device:"+id,{type:"json"});if(!device||device.revokedAt||device.platform!=="OwnTracks"||!equal(hash(password),device.tokenHash))return reply("{}",401);
  const p=await request.json();if(p?._type!=="location")return reply("[]");
  if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180)return reply("{}",400);
- const now=Date.now();await getStore("gps-locations").setJSON("location:pwa:"+id,{device:"pwa",trackerId:id,name:device.name,lat:p.lat,lon:p.lon,accuracy:p.acc??null,altitude:p.alt??null,velocity:p.vel??null,battery:p.batt??null,reportedAt:Number.isFinite(p.tst)?p.tst*1000:now,receivedAt:now});await recordLocationEvent({device:"pwa",trackerId:id,name:device.name,lat:p.lat,lon:p.lon,receivedAt:now});device.lastSeenAt=now;await db.setJSON("device:"+id,device);return reply("[]");
+ const now=Date.now();await getStore("gps-locations").setJSON("location:pwa:"+id,{device:"pwa",trackerId:id,name:device.name,lat:p.lat,lon:p.lon,accuracy:p.acc??null,altitude:p.alt??null,velocity:p.vel??null,battery:p.batt??null,reportedAt:Number.isFinite(p.tst)?p.tst*1000:now,receivedAt:now});await recordLocationEvent({device:"pwa",trackerId:id,name:device.name,lat:p.lat,lon:p.lon,receivedAt:now});return reply("[]");
  }catch(e){console.error("OwnTracks device update failed",e);return reply("{}",500);}
 };
