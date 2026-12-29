@@ -626,7 +626,13 @@ if (joinForm) {
     senderPanel.hidden = false;
     login.hidden = true;
     app.hidden = true;
-    if (localStorage.getItem("gps_sharing_enabled") === "true") startPwaSharing();
+    if (localStorage.getItem("gps_device_platform") === "OwnTracks") {
+      senderStatus.textContent = "Telefon jest połączony przez OwnTracks. Aplikacja OwnTracks wysyła lokalizację w tle; tutaj możesz otworzyć wspólną mapę.";
+      senderButton.hidden = true;
+      document.querySelector("#sender-push-enable").hidden = true;
+      document.querySelector("#sender-push-status").hidden = true;
+      senderPanel.querySelector(".hint:last-child").textContent = "Aby zmienić ustawienia śledzenia, otwórz aplikację OwnTracks.";
+    } else if (localStorage.getItem("gps_sharing_enabled") === "true") startPwaSharing();
     else senderButton.textContent = "Wznów udostępnianie";
   }
   joinForm.addEventListener("submit", async (event) => {
@@ -646,6 +652,7 @@ if (joinForm) {
         const bytes=new TextEncoder().encode(JSON.stringify(config)); const encoded=btoa(String.fromCharCode(...bytes));
         const link="owntracks:///config?inline="+encoded;
         localStorage.setItem("gps_device_token", data.deviceToken);
+        localStorage.setItem("gps_device_platform", "OwnTracks");
         history.replaceState({},"","/"); joinForm.hidden=true;
         const panel=document.querySelector("#owntracks-config"); panel.hidden=false;
         const open=document.querySelector("#owntracks-open");open.href=link;
@@ -654,6 +661,7 @@ if (joinForm) {
         return;
       }
       localStorage.setItem("gps_device_token", data.deviceToken);
+      localStorage.setItem("gps_device_platform", "PWA");
       localStorage.setItem("gps_sharing_enabled", "true");
       history.replaceState({}, "", "/");
       joinPanel.hidden = true;
