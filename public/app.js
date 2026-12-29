@@ -761,7 +761,7 @@ function restoreZoneEditor(){const editor=$("zones-editor-panel");if(editor&&edi
 
 function iconButton(symbol,label,onClick){const b=document.createElement("button");b.type="button";b.className="icon-action secondary";b.textContent=symbol;b.title=label;b.setAttribute("aria-label",label);b.addEventListener("click",onClick);return b;}
 function renderPeopleSettings(){
- const box=$("people-settings");if(!box||box.contains(document.activeElement))return;box.replaceChildren();
+ const box=$("people-settings");const focused=box?.contains(document.activeElement)?document.activeElement:null;if(!box||(focused&&focused.matches("input,select,textarea")))return;box.replaceChildren();
  const items=new Map();for(const item of latestLocations)items.set(deviceKey(item),item);
  for(const d of managed){const k=deviceKey({device:"pwa",trackerId:d.id});if(![...items.keys()].some(x=>x.endsWith(":"+d.id)||x.endsWith(":"+d.id.slice(0,8))))items.set(k,{device:"pwa",trackerId:d.id,name:d.name});}
  if(!items.size){const p=document.createElement("p");p.className="hint";p.textContent="Nie dodano jeszcze żadnych urządzeń.";box.append(p);return;}
@@ -774,8 +774,31 @@ function renderPeopleSettings(){
   actions.append(iconButton("⚙","Wygląd i nazwa na mapie",()=>{openDeviceAppearance=openDeviceAppearance===key?null:key;openDeviceSettings=null;renderPeopleSettings();}));
   const d=managed.find(x=>key.endsWith(":"+x.id)||key.endsWith(":"+x.id.slice(0,8)));
   if(d){
-   actions.append(iconButton("✎","Zmień nazwę",()=>{const input=document.createElement("input");input.type="text";input.maxLength=48;input.value=d.name;input.setAttribute("aria-label","Nowa nazwa urządzenia");info.replaceChildren(input);actions.replaceChildren(iconButton("✓","Zapisz nazwę",async()=>{const value=input.value.trim();if(!value||value.length>48){window.alert("Nazwa musi mieć od 1 do 48 znaków.");return;}if(value===d.name){renderPeopleSettings();return;}const response=await fetch("/.netlify/functions/devices",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id,name:value})});if(!response.ok){window.alert("Nie udało się zmienić nazwy.");return;}await loadDevices();await loadLocations();}),iconButton("↶","Anuluj",renderPeopleSettings));input.focus();}));
-   actions.append(iconButton("×","Usuń urządzenie",async()=>{if(!confirm("Usunąć urządzenie „"+d.name+"” wraz z dostępem?"))return;const r=await fetch("/.netlify/functions/devices",{method:"DELETE",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id})});if(r.ok){await loadDevices();await loadLocations();}else window.alert("Nie udało się usunąć urządzenia.");}));
+   const rename=iconButton("✎","Zmień nazwę",()=>{
+    const input=document.createElement("input");input.type="text";input.maxLength=48;input.value=d.name;input.setAttribute("aria-label","Nowa nazwa urządzenia");
+    const save=iconButton("✓","Zapisz nazwę",async()=>{
+     const value=input.value.trim();
+     if(!value||value.length>48){window.alert("Nazwa musi mieć od 1 do 48 znaków.");return;}
+     if(value===d.name){input.blur();renderPeopleSettings();return;}
+     save.disabled=true;
+     try{
+      const response=await fetch("/.netlify/functions/devices",{method:"PATCH",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id,name:value})});
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(payload.error||"Nie udało się zmienić nazwy.");
+      input.blur();
+      await loadDevices();
+      await loadLocations();
+     }catch(error){window.alert(error.message||"Nie udało się zmienić nazwy.");save.disabled=false;}
+    });
+    const cancel=iconButton("↶","Anuluj",()=>{input.blur();renderPeopleSettings();});
+    info.replaceChildren(input);actions.replaceChildren(save,cancel);input.focus();input.select();
+   });
+   actions.append(rename);
+   actions.append(iconButton("×","Usuń urządzenie",async()=>{
+    if(!confirm("Usunąć urządzenie „"+d.name+"” wraz z dostępem?"))return;
+    const response=await fetch("/.netlify/functions/devices",{method:"DELETE",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id})});
+    if(response.ok){await loadDevices();await loadLocations();}else window.alert("Nie udało się usunąć urządzenia.");
+   }));
   }
   row.append(info,actions);
   if(openDeviceAppearance===key){
@@ -913,8 +936,9 @@ async function setupPush(){
   if(!cfg.publicKey){status.textContent="Powiadomienia serwerowe wymagają konfiguracji kluczy VAPID w Netlify.";button.disabled=false;return;}
   pushPublicKey=cfg.publicKey;
   const applicationServerKey=urlBase64ToUint8Array(pushPublicKey);
-  const permission=await Notification.requestPermission();
-  if(permission!=="granted"){status.textContent="Brak zgody na powiadomienia.";button.disabled=false;return;}
+  let permission=Notification.permission;
+  if(permission==="default")permission=await Notification.requestPermission();
+  if(permission!=="granted"){status.textContent=permission==="denied"?"Powiadomienia są zablokowane w ustawieniach przeglądarki.":"Nie udzielono zgody na powiadomienia.";button.disabled=false;return;}
   const registration=await navigator.serviceWorker.ready;serviceWorkerRegistration=registration;
   let subscription=await registration.pushManager.getSubscription();
   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
@@ -926,6 +950,24 @@ async function setupPush(){
  finally{button.disabled=false;}
 }
 $("push-enable")?.addEventListener("click",setupPush);
+async function restorePushStatus(){
+ const status=$("push-status"),button=$("push-enable");
+ if(!status||!button||!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window))return;
+ if(Notification.permission==="denied"){status.textContent="Powiadomienia są zablokowane w ustawieniach przeglądarki.";return;}
+ if(Notification.permission!=="granted"){status.textContent="Powiadomienia Androida nie są jeszcze włączone.";return;}
+ try{
+  const registration=await navigator.serviceWorker.ready;serviceWorkerRegistration=registration;
+  const subscription=await registration.pushManager.getSubscription();
+  if(!subscription){status.textContent="Zgoda jest już udzielona. Dokończ konfigurację powiadomień.";button.textContent="Dokończ konfigurację";return;}
+  const saved=await fetch("/.netlify/functions/push-subscriptions",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({subscription})});
+  if(!saved.ok)throw new Error("Nie udało się potwierdzić zapisanej subskrypcji.");
+  status.textContent="Powiadomienia Androida są już włączone.";
+  button.textContent="Powiadomienia włączone";
+  proximityEnabled=true;
+  localStorage.setItem("gps_proximity_enabled","true");
+ }catch(error){status.textContent=error.message||"Nie udało się sprawdzić powiadomień.";}
+}
+if(token)restorePushStatus();
 
 const mapStage=document.querySelector(".map-stage");
 const mapExpand=document.querySelector("#map-expand");
