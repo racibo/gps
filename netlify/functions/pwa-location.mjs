@@ -16,7 +16,7 @@ export default async (request) => {
   const authorization = request.headers.get("authorization") || "";
   const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   if (!supplied) return json({ error: "Brak tokenu urządzenia." }, 401);
-  const db = getStore("gps-access");
+  const db = getStore({ name: "gps-access", consistency: "strong" });
   try {
     const tokenHash = hash(supplied);
     const id = await db.get("token:" + tokenHash);
@@ -32,7 +32,7 @@ export default async (request) => {
       return json({ error: "Nieprawidłowe współrzędne." }, 400);
     }
     const now = Date.now();
-    await getStore("gps-locations").setJSON("location:pwa:" + id, {
+    await getStore({ name: "gps-locations", consistency: "strong" }).setJSON("location:pwa:" + id, {
       device: "PWA", trackerId: id.slice(0, 8), name: device.name,
       lat, lon, accuracy: Number.isFinite(Number(body.accuracy)) ? Number(body.accuracy) : null,
       altitude: Number.isFinite(Number(body.altitude)) ? Number(body.altitude) : null,

@@ -1,7 +1,7 @@
 import { getStore } from "@netlify/blobs";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
-const store = () => getStore("gps-access");
+const store = () => getStore({ name: "gps-access", consistency: "strong" });
 const hash = (value) => createHash("sha256").update(String(value)).digest("hex");
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
@@ -23,7 +23,7 @@ export default async (request) => {
   try {
     if (request.method === "GET") {
       const listed = await db.list({ prefix: "device:" });
-      const locationStore = getStore("gps-locations");
+      const locationStore = getStore({ name: "gps-locations", consistency: "strong" });
       const devices = (await Promise.all(listed.blobs.map(async (item) => {
         const device = await db.get(item.key, { type: "json" });
         if (!device || device.revokedAt) return null;
