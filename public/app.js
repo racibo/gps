@@ -911,6 +911,7 @@ async function loadDeviceProfile(){
   if(!zoneEditing)zoneDevices();
   $("profile-name").value=deviceProfile.name||"";
   $("profile-source").textContent=deviceProfile.platform==="OwnTracks"?"OwnTracks — aplikacja nadająca lokalizację w tle":"GPS telefonu przez przeglądarkę PWA";
+  $("profile-source-help").textContent=deviceProfile.platform==="OwnTracks"?"OwnTracks tylko wysyła pozycję w tle. Wstrzymywanie i tryb monitorowania ustawiasz w aplikacji OwnTracks.":"Pozycja jest wysyłana przez GPS telefonu. Możesz ją wstrzymać przyciskiem poniżej.";
   const own=latestLocations.find(item=>String(item.trackerId)===deviceProfile.id);
   $("profile-last-seen").textContent=own?.receivedAt?formatDate(own.receivedAt):"Jeszcze nie odebrano pozycji";
   $("profile-name-save").disabled=false;
