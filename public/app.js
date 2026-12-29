@@ -1006,7 +1006,10 @@ async function restorePushStatus(){
   button.hidden=true;
   proximityEnabled=true;
   localStorage.setItem("gps_proximity_enabled","true");
-  saveZones();
+  if(isDeviceUser){
+   const current=await fetch("/.netlify/functions/device-zones",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   if(current.ok){const config=await current.json();await fetch("/.netlify/functions/device-zones",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({...config,enabled:true})});}
+  }
   proximityButton.textContent="Wyłącz powiadomienia aplikacji";
  }catch(error){status.textContent=error.message||"Nie udało się sprawdzić powiadomień.";}
 }
@@ -1040,9 +1043,8 @@ if (token) {
   $("add-section").hidden = true;
   showApp();
   loadLocations();
-  initializeZones();
+  initializeZones().then(()=>restorePushStatus());
   loadDeviceProfile();
-  restorePushStatus();
   if(localStorage.getItem("gps_device_platform")!=="OwnTracks" && localStorage.getItem("gps_sharing_enabled")==="true")startPwaSharing();
   pollHandle = setInterval(()=>{loadLocations();loadDeviceProfile();},30000);
 }
