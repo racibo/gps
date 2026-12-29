@@ -6,6 +6,7 @@ const hash = value => createHash("sha256").update(String(value)).digest("hex");
 const jsonKey = value => String(value ?? "").slice(0, 180);
 const PROXIMITY_RADIUS_METERS = 200;
 const LOCATION_FRESH_MS = 3 * 60 * 1000;
+const PLACE_REPEAT_MS = 10 * 60 * 1000;
 
 function configurePush() {
   const publicKey = process.env.VAPID_PUBLIC_KEY || "";
@@ -69,6 +70,8 @@ export async function recordLocationEvent(item) {
         continue;
       }
       if (state.inside === inside) continue;
+      // Ignore rapid GPS boundary oscillations and repeated initial deliveries.
+      if (Date.now() - Number(state.updatedAt || 0) < PLACE_REPEAT_MS) continue;
       const type = inside ? "arrived" : "left";
       if ((inside && zone.enter === false) || (!inside && zone.exit === false)) {
         if (state.activeEventId) {
@@ -177,7 +180,7 @@ async function createEvent(store, item, zone, type, stateKey, previousId, pushAl
   await store.setJSON(stateKey, { inside: type === "arrived", activeEventId: id, deviceKey: event.deviceKey, zoneId: zone.id, updatedAt: now });
   const body = type === "arrived" ? `${deviceName} jest w pobliżu: ${event.zoneName}` : `${deviceName} opuścił(a): ${event.zoneName}`;
   if (pushAllowed) {
-    try { await sendPush({ title: "GPS · " + (type === "arrived" ? "Dotarcie do miejsca" : "Opuszczenie miejsca"), body, tag: "gps-" + id, url: "/" }); }
+    try { await sendPush({ title: "GPS · " + (type === "arrived" ? "Dotarcie do miejsca" : "Opuszczenie miejsca"), body, tag: "gps-place-" + hash(stateKey + ":" + type).slice(0, 24), url: "/" }); }
     catch (error) { console.error("GPS push setup failed", error); }
   }
 }
