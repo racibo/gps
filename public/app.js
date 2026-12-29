@@ -98,7 +98,11 @@ function deviceKey(item) {
 }
 
 function deviceLabel(item) {
-  return item.name || `${item.device} · ${item.trackerId}`;
+  const id = String(item.trackerId || "");
+  const registered = typeof managed !== "undefined"
+    ? managed.find(device => device.id === id || device.id.startsWith(id) || id.startsWith(device.id.slice(0, 8)))
+    : null;
+  return registered?.name || item.name || `${item.device} · ${item.trackerId}`;
 }
 
 function updateIgnoreOptions(locations) {
@@ -295,7 +299,7 @@ function renderLocations(locations) {
     const marker = markers.get(key);
     const point = [item.lat, item.lon];
     const label = deviceLabel(item);
-    const popup = `<strong>${escapeHtml(mapStyles[key]?.label || label)}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy ?? "—"} m`;
+    const popup = `<strong>${escapeHtml(label)}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy ?? "—"} m`;
     if (marker) {
       marker.setLatLng(point).setPopupContent(popup);
     } else {
@@ -306,7 +310,7 @@ function renderLocations(locations) {
     const card = document.createElement("article");
     card.className = "person";
     const title = document.createElement("strong");
-    title.textContent = mapStyles[key]?.label || label;
+    title.textContent = label;
     const details = document.createElement("small");
     details.textContent = `Odebrano: ${formatDate(item.receivedAt)} · dokładność: ${item.accuracy ?? "—"} m`;
     const focus = document.createElement("button");
@@ -316,16 +320,6 @@ function renderLocations(locations) {
       map.setView(point, Math.max(map.getZoom(), 15));
       markers.get(key)?.openPopup();
     });
-    const editor = document.createElement("details");
-    editor.className = "device-appearance";
-    const summary = document.createElement("summary"); summary.textContent = "Wygląd na mapie";
-    const iconLabel = document.createElement("label"); iconLabel.textContent = "Ikona (emoji)";
-    const iconInput = document.createElement("input"); iconInput.maxLength = 8; iconInput.value = mapStyles[key]?.icon || "📍";
-    const captionLabel = document.createElement("label"); captionLabel.textContent = "Podpis na mapie";
-    const captionInput = document.createElement("input"); captionInput.maxLength = 48; captionInput.value = mapStyles[key]?.label || label;
-    const saveStyle = () => { mapStyles[key] = { icon: iconInput.value.trim().slice(0,8) || "📍", label: captionInput.value.trim().slice(0,48) || label }; localStorage.setItem("gps_map_styles", JSON.stringify(mapStyles)); const marker = markers.get(key); if (marker) marker.setIcon(createDeviceIcon(key)).setPopupContent(`<strong>${escapeHtml(mapStyles[key].label)}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy ?? "—"} m`); title.textContent = mapStyles[key].label; };
-    iconInput.addEventListener("input", saveStyle); captionInput.addEventListener("input", saveStyle);
-    editor.append(summary, iconLabel, iconInput, captionLabel, captionInput);
     const removePosition = document.createElement("button"); removePosition.type = "button"; removePosition.className = "secondary"; removePosition.textContent = "Usuń zapisaną lokalizację";
     removePosition.addEventListener("click", async () => {
       if (!confirm("Usunąć ostatnią zapisaną pozycję „" + label + "”? Telefon pozostanie podłączony.")) return;
@@ -337,7 +331,7 @@ function renderLocations(locations) {
         await loadLocations();
       } catch (error) { alert(error.message); removePosition.disabled = false; }
     });
-    card.append(title, details, focus, editor, removePosition);
+    card.append(title, details, focus, removePosition);
     peopleEl.append(card);
   }
   for (const [key, marker] of markers) {
@@ -494,73 +488,19 @@ function addCurrentPlace() {
 }
 
 async function loadDevices() {
-  if (!token || !devicesEl) return;
-  devicesEl.hidden = false;
+  if (!token) return;
   try {
     const response = await fetch("/.netlify/functions/devices", {
       headers: { Authorization: `Bearer ${token}` }, cache: "no-store"
     });
     if (!response.ok) throw new Error("Nie udało się pobrać listy urządzeń.");
-    const { devices } = await response.json();
-    devicesEl.replaceChildren();
-    if (!devices.length) {
-      const empty = document.createElement("p");
-      empty.className = "hint";
-      empty.textContent = "Nie dodano jeszcze telefonów przez PWA.";
-      devicesEl.append(empty);
-      return;
-    }
-    for (const device of devices) {
-      const row = document.createElement("div");
-      row.className = "managed-device";
-      row.dataset.deviceId = device.id;
-      const details = document.createElement("div");
-      const name = document.createElement("strong");
-      name.textContent = device.name;
-      const meta = document.createElement("small");
-      meta.textContent = device.lastSeenAt ? `Ostatnia pozycja: ${formatDate(device.lastSeenAt)}` : `Dodano: ${formatDate(device.createdAt)}`;
-      const actions = document.createElement("div");
-      actions.className = "managed-device-actions";
-      const renameInput = document.createElement("input");
-      renameInput.type = "text"; renameInput.maxLength = 48; renameInput.value = device.name; renameInput.setAttribute("aria-label", "Nazwa użytkownika " + device.name);
-      const rename = document.createElement("button"); rename.type = "button"; rename.className = "secondary"; rename.textContent = "Zapisz nazwę";
-      rename.addEventListener("click", async () => {
-        const cleanName = renameInput.value.trim();
-        if (!cleanName || cleanName.length > 48) { alert("Nazwa musi mieć od 1 do 48 znaków."); return; }
-        if (cleanName === device.name) return;
-        rename.disabled = true;
-        try {
-          const result = await fetch("/.netlify/functions/devices", { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ deviceId: device.id, name: cleanName }) });
-          const payload = await result.json().catch(() => ({}));
-          if (!result.ok) throw new Error(payload.error || "Nie udało się zmienić nazwy.");
-          await loadDevices(); await loadLocations();
-        } catch (error) { alert(error.message); } finally { rename.disabled = false; }
-      });
-      const revoke = document.createElement("button");
-      revoke.type = "button";
-      revoke.className = "secondary";
-      revoke.textContent = "Usuń użytkownika";
-      revoke.addEventListener("click", async () => {
-        if (!confirm(`Usunąć użytkownika „${device.name}” wraz z dostępem i zapisaną lokalizacją? Tej operacji nie można cofnąć.`)) return;
-        const result = await fetch("/.netlify/functions/devices", {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ deviceId: device.id })
-        });
-        if (result.ok) {
-          await loadDevices();
-          await loadLocations();
-        } else {
-          alert("Nie udało się odłączyć urządzenia.");
-        }
-      });
-      details.append(name, meta);
-      actions.append(renameInput, rename, revoke);
-      row.append(details, actions);
-      devicesEl.append(row);
-    }
+    const data = await response.json();
+    managed = Array.isArray(data.devices) ? data.devices : [];
+    renderLocations(latestLocations);
+    renderPeopleSettings();
+    if (!zoneEditing) zoneDevices();
   } catch (error) {
-    devicesEl.textContent = error.message;
+    console.error("Could not load registered devices", error);
   }
 }
 
@@ -805,13 +745,11 @@ function renderPeopleSettings(){
    const panel=document.createElement("div");panel.className="inline-settings";
    const iconLabel=document.createElement("label");iconLabel.textContent="Ikona (emoji)";
    const icon=document.createElement("input");icon.maxLength=8;icon.value=mapStyles[key]?.icon||"📍";
-   const nameLabel=document.createElement("label");nameLabel.textContent="Nazwa na mapie";
-   const name=document.createElement("input");name.maxLength=48;name.value=mapStyles[key]?.label||deviceLabel(item);
    const colorLabel=document.createElement("label");colorLabel.textContent="Kolor znacznika";
    const color=document.createElement("input");color.type="color";color.value=mapStyles[key]?.color||"#287fc2";
    const save=document.createElement("button");save.type="button";save.textContent="Zapisz wygląd";
-   save.addEventListener("click",()=>{mapStyles[key]={icon:icon.value.trim().slice(0,8)||"📍",label:name.value.trim().slice(0,48)||deviceLabel(item),color:color.value};localStorage.setItem("gps_map_styles",JSON.stringify(mapStyles));const marker=markers.get(key);if(marker)marker.setIcon(createDeviceIcon(key)).setPopupContent(`<strong>${escapeHtml(mapStyles[key].label)}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy??"—"} m`);n.textContent=mapStyles[key].label;openDeviceAppearance=null;renderPeopleSettings();});
-   panel.append(iconLabel,icon,nameLabel,name,colorLabel,color,save);row.append(panel);
+   save.addEventListener("click",()=>{mapStyles[key]={...(mapStyles[key]||{}),icon:icon.value.trim().slice(0,8)||"📍",color:color.value};delete mapStyles[key].label;localStorage.setItem("gps_map_styles",JSON.stringify(mapStyles));const marker=markers.get(key);if(marker)marker.setIcon(createDeviceIcon(key)).setPopupContent(`<strong>${escapeHtml(deviceLabel(item))}</strong><br>Odebrano: ${escapeHtml(formatDate(item.receivedAt))}<br>Dokładność: ${item.accuracy??"—"} m`);n.textContent=deviceLabel(item);openDeviceAppearance=null;renderPeopleSettings();});
+   panel.append(iconLabel,icon,colorLabel,color,save);row.append(panel);
   }
   if(openDeviceSettings===key){
    const panel=document.createElement("div");panel.className="inline-settings";
@@ -893,8 +831,7 @@ const oldEvaluate=evaluateProximity;
 evaluateProximity=function(locations=latestLocations){oldEvaluate(locations);if(!proximityEnabled)return;for(const item of locations){if(!item.receivedAt||!Number.isFinite(item.lat)||!Number.isFinite(item.lon)||Date.now()-item.receivedAt>600000)continue;const key=deviceKey(item),prefs=getDeviceAlertSettings(key);if(!prefs.enabled||!prefs.places||key===ignoreDevice.value)continue;for(const z of zones){if(z.devices!==null&&!z.devices.includes(key))continue;const dist=distanceMeters(z,item),inside=dist<=z.radius,k=z.id+":"+key,prev=zoneStates.get(k);if(prev!==undefined&&prev!==inside&&((inside&&z.enter)||(!inside&&z.exit)))notifyPlace(item,z,dist,!inside);zoneStates.set(k,inside);}}};
 const oldRender=renderLocations;
 renderLocations=function(locations){oldRender(locations);renderZones();renderPeopleSettings();};
-const oldLoadDevices=loadDevices;
-loadDevices=async function(){await oldLoadDevices();if(!token)return;try{const rows=[...devicesEl.querySelectorAll(".managed-device")];managed=rows.map(row=>({id:row.dataset.deviceId,name:row.querySelector("strong").textContent})).filter(d=>d.id);managedByKey.clear();for(const d of managed)managedByKey.set(deviceKey({device:"pwa",trackerId:d.id}),d);renderLocations(latestLocations);renderPeopleSettings();if(!zoneEditing)zoneDevices();}catch(e){console.error(e);}};
+
 if(map)initZoneMap();zoneDevices();renderZones();renderPeopleSettings();$("zone-add-new").addEventListener("click",()=>{resetZone();$("zones-editor-panel").open=true;$("zones-editor-panel").scrollIntoView({behavior:"smooth"});});
 
 
