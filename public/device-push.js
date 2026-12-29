@@ -55,8 +55,4 @@ if (button && status) {
       button.disabled = false;
     }
   });
-  if (!localStorage.getItem("gps_device_token")) {
-    button.hidden = true;
-    status.hidden = true;
-  }
 }
