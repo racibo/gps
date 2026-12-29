@@ -21,8 +21,16 @@ async function authenticate(request) {
   if (!device || device.revokedAt || !equal(device.tokenHash, tokenHash)) return null;
   return { access, device };
 }
-function cleanZones(zones, device) {
-  const allowed = new Set([device.id, ...(Array.isArray(device.visibleTo) ? device.visibleTo : [])]);
+async function getVisibleIds(access, viewerId) {
+  const listed = await access.list({ prefix: "device:" });
+  const visible = new Set([viewerId]);
+  for (const blob of listed.blobs) {
+    const source = await access.get(blob.key, { type: "json" });
+    if (source && !source.revokedAt && Array.isArray(source.visibleTo) && source.visibleTo.includes(viewerId)) visible.add(source.id);
+  }
+  return visible;
+}
+function cleanZones(zones, allowed) {
   return zones.filter(z => z && typeof z.id === "string" && typeof z.name === "string"
     && Number.isFinite(Number(z.lat)) && Number.isFinite(Number(z.lon))
     && Number.isFinite(Number(z.radius)) && Number(z.radius) >= 25 && Number(z.radius) <= 50000)
@@ -48,7 +56,7 @@ export default async request => {
     if (request.method === "GET") {
       const config = await store.get(key, { type: "json" }) || {};
       const groupZones = await getStore({ name: "gps-config", consistency: "strong" }).get("zones", { type: "json" }) || [];
-      const permitted = new Set([identity.device.id, ...(Array.isArray(identity.device.visibleTo) ? identity.device.visibleTo : [])]);
+      const permitted = await getVisibleIds(identity.access, identity.device.id);
       const sharedZones = groupZones.filter(zone => !Array.isArray(zone.devices) || zone.devices.some(key => {
         const id = String(key).split(":").at(-1);
         return [...permitted].some(value => value === id || value.startsWith(id) || id.startsWith(value.slice(0, 8)));
@@ -59,13 +67,13 @@ export default async request => {
     const body = await request.json().catch(() => ({}));
     if (!Array.isArray(body.zones) || body.zones.length > 200) return json({ error: "Nieprawidłowa lista miejsc." }, 400);
     const config = {
-      zones: cleanZones(body.zones, identity.device),
+      zones: cleanZones(body.zones, await getVisibleIds(identity.access, identity.device.id)),
       enabled: body.enabled === true,
       atPlacesEnabled: body.atPlacesEnabled !== false,
       leavePlacesEnabled: body.leavePlacesEnabled !== false,
       deviceSettings: Object.fromEntries(Object.entries(body.deviceSettings && typeof body.deviceSettings === "object" ? body.deviceSettings : {}).filter(([key]) => {
         const id = String(key).split(":").at(-1);
-        return [identity.device.id, ...(Array.isArray(identity.device.visibleTo) ? identity.device.visibleTo : [])].some(value => value === id || value.startsWith(id) || id.startsWith(value.slice(0, 8)));
+        return [...await getVisibleIds(identity.access, identity.device.id)].some(value => value === id || value.startsWith(id) || id.startsWith(value.slice(0, 8)));
       }).slice(0, 100).map(([key, value]) => [key, {
         enabled: value?.enabled !== false,
         places: value?.places !== false,
