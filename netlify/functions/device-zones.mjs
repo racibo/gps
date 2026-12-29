@@ -66,14 +66,15 @@ export default async request => {
     }
     const body = await request.json().catch(() => ({}));
     if (!Array.isArray(body.zones) || body.zones.length > 200) return json({ error: "Nieprawidłowa lista miejsc." }, 400);
+    const permitted = await getVisibleIds(identity.access, identity.device.id);
     const config = {
-      zones: cleanZones(body.zones, await getVisibleIds(identity.access, identity.device.id)),
+      zones: cleanZones(body.zones, permitted),
       enabled: body.enabled === true,
       atPlacesEnabled: body.atPlacesEnabled !== false,
       leavePlacesEnabled: body.leavePlacesEnabled !== false,
       deviceSettings: Object.fromEntries(Object.entries(body.deviceSettings && typeof body.deviceSettings === "object" ? body.deviceSettings : {}).filter(([key]) => {
         const id = String(key).split(":").at(-1);
-        return [...await getVisibleIds(identity.access, identity.device.id)].some(value => value === id || value.startsWith(id) || id.startsWith(value.slice(0, 8)));
+        return [...permitted].some(value => value === id || value.startsWith(id) || id.startsWith(value.slice(0, 8)));
       }).slice(0, 100).map(([key, value]) => [key, {
         enabled: value?.enabled !== false,
         places: value?.places !== false,
