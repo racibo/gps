@@ -47,7 +47,13 @@ export default async request => {
     const key = "zones:" + identity.device.id;
     if (request.method === "GET") {
       const config = await store.get(key, { type: "json" }) || {};
-      return json({ zones: Array.isArray(config.zones) ? config.zones : [], enabled: config.enabled === true,
+      const groupZones = await getStore({ name: "gps-config", consistency: "strong" }).get("zones", { type: "json" }) || [];
+      const permitted = new Set([identity.device.id, ...(Array.isArray(identity.device.visibleTo) ? identity.device.visibleTo : [])]);
+      const sharedZones = groupZones.filter(zone => !Array.isArray(zone.devices) || zone.devices.some(key => {
+        const id = String(key).split(":").at(-1);
+        return [...permitted].some(value => value === id || value.startsWith(id) || id.startsWith(value.slice(0, 8)));
+      }));
+      return json({ zones: Array.isArray(config.zones) ? config.zones : [], sharedZones, enabled: config.enabled === true,
         atPlacesEnabled: config.atPlacesEnabled !== false, leavePlacesEnabled: config.leavePlacesEnabled !== false, deviceSettings: config.deviceSettings || {} });
     }
     const body = await request.json().catch(() => ({}));
