@@ -39,8 +39,6 @@ export default async (request) => {
       velocity: null, battery: null, reportedAt: now, receivedAt: now
     });
     await recordLocationEvent({device:"PWA",trackerId:id.slice(0,8),name:device.name,lat,lon,receivedAt:now});
-    device.lastSeenAt = now;
-    await db.setJSON("device:" + id, device);
     return json({ ok: true });
   } catch (error) {
     console.error("Could not save PWA location", error);
