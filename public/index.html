@@ -62,6 +62,12 @@
       <div class="layout">
         <div class="map-stage"><div class="map-heading"><strong>Mapa lokalizacji</strong><button id="map-fit" class="secondary" type="button">Pokaż wszystkie</button><button id="map-expand" class="secondary" type="button" aria-pressed="false">Powiększ mapę</button></div><div id="map" aria-label="Mapa lokalizacji"></div><p class="attribution">Podkład mapowy © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</p></div>
         <aside>
+          <section class="proximity-panel events-panel">
+            <h2>Zdarzenia lokalizacyjne</h2>
+            <div class="events-actions"><button id="push-enable" type="button">Włącz powiadomienia Androida</button><span id="push-status" class="hint" role="status"></span></div>
+            <h3>Teraz</h3><div id="events-active" class="events-list"><p class="hint">Ładowanie…</p></div>
+            <details id="events-history-details" open><summary>Historia</summary><div id="events-history" class="events-list"><p class="hint">Ładowanie…</p></div></details>
+          </section>
           <section class="proximity-panel settings-section">
             <h2>Śledzone urządzenia i miejsca</h2>
             <div id="people-settings" class="managed-devices"><p class="hint">Ładowanie…</p></div>
