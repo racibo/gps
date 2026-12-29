@@ -1,6 +1,7 @@
 const controls = [
   { button: document.querySelector("#sender-push-enable"), status: document.querySelector("#sender-push-status") },
-  { button: document.querySelector("#owntracks-push-enable"), status: document.querySelector("#owntracks-push-status") }
+  { button: document.querySelector("#owntracks-push-enable"), status: document.querySelector("#owntracks-push-status") },
+  { button: document.querySelector("#profile-push-enable"), status: document.querySelector("#profile-push-status") }
 ].filter(item => item.button && item.status);
 
 function decodeVapidKey(value) {
