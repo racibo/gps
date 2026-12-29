@@ -147,3 +147,17 @@ a { color: #91caff; }
 #app .place-alert-settings > button { width: 100%; margin-top: 8px; }
 
 #app .compact-actions .icon-action{font-size:1.05rem}#app .inline-settings input[type=color]{width:64px;height:38px;padding:3px}#app .inline-settings>button{width:100%;margin-top:10px}
+
+
+/* Location event timeline */
+#app .events-panel{margin-bottom:12px}
+#app .events-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+#app .events-list{display:grid;gap:8px;margin:8px 0 14px}
+#app .event-item{padding:10px 12px;border:1px solid #334656;border-radius:10px;background:#172633}
+#app .event-item .event-top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#app .event-item strong{font-size:.94rem}
+#app .event-item small{display:block;color:#aab9c5;margin-top:4px}
+#app .event-item .event-status{font-size:.72rem;color:#9bd5ad;white-space:nowrap}
+#app .event-item.completed .event-status{color:#aab9c5}
+#app .event-empty{color:#aab9c5;font-size:.86rem;margin:4px 0}
+#app #events-history-details>summary{margin-top:8px}
