@@ -153,7 +153,7 @@ async function checkNearbyDevices(updatedItem, settings) {
         title: "GPS · Jesteście blisko siebie",
         body,
         tag: "gps-nearby-" + hash(pair.join("|")).slice(0, 20),
-        url: "/"
+        url: "/?showMap=1"
       }, recipients);
     } catch (error) {
       console.error("GPS proximity push failed", error);
