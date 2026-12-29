@@ -15,7 +15,7 @@
 #app .map-stage{min-width:0}#app #map{height:58dvh;min-height:360px;max-height:680px}#app .map-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}#app .map-heading strong{margin-right:auto}#app .map-heading button{font-size:.8rem;padding:8px 10px}#app details>summary{cursor:pointer;font-weight:650;padding:4px 0;list-style-position:inside}#app details[open]>summary{margin-bottom:14px}#app details .proximity-panel{margin-top:0;border:0;padding:0}#app aside>h2{margin-bottom:4px}#app .statusline{padding-bottom:8px}#app .attribution{margin:4px 0}#app .map-stage.expanded{position:fixed;inset:0;z-index:1000;background:#101923;padding:12px;padding-top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column}#app .map-stage.expanded #map{height:auto;min-height:0;flex:1}body.map-expanded{overflow:hidden}@media(max-width:760px){#app .layout{display:flex;flex-direction:column;gap:10px}#app #map{height:40dvh;min-height:260px;max-height:420px}#app .map-stage.expanded #map{max-height:none}#app aside{padding:12px}#app .map-heading{gap:6px}#app .map-heading button{padding:7px 8px}#app .statusline{font-size:.75rem}}
 
 .device-map-view #app .layout{display:block}.device-map-view #app .map-stage{position:static}.device-map-view #app #map{height:75dvh;max-height:none}.device-map-view #app aside{display:none}
- .device-map-view #app .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.device-map-view #app .map-stage{position:static}.device-map-view #app #map{height:62dvh;min-height:320px;max-height:none}.device-map-view #app aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;padding:12px}.device-map-view #app aside>.proximity-panel{min-width:0}.device-map-view #app #device-profile-panel{display:block}.device-map-view #app .settings-section{display:block}.device-map-view #app .settings-section .places-disclosure{margin-top:12px}
+ .device-map-view #app .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.device-map-view #app .map-stage{position:static;grid-column:1;grid-row:1}.device-map-view #app #map{height:62dvh;min-height:320px;max-height:none}.device-map-view #app aside{display:grid;grid-column:1;grid-row:2;max-height:none;overflow:visible;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;padding:12px}.device-map-view #app aside>.proximity-panel{min-width:0}.device-map-view #app #device-profile-panel{display:block}.device-map-view #app .settings-section{display:block}.device-map-view #app .settings-section .places-disclosure{margin-top:12px}
 </style></head>
 <body>
   <header class="topbar">
@@ -77,7 +77,7 @@
             <p class="hint">Źródło lokalizacji: <strong id="profile-source">Sprawdzam…</strong></p>
             <p class="hint">Ostatnia pozycja: <strong id="profile-last-seen">Sprawdzam…</strong></p>
             <button id="profile-sharing-toggle" class="secondary" type="button" hidden>Wznów udostępnianie</button>
-            <button id="profile-push-enable" type="button">Włącz powiadomienia na tym telefonie</button>
+            <button id="profile-push-enable" type="button">Włącz powiadomienia GPS</button>
             <p id="profile-push-status" class="hint" role="status">Powiadomienia o zdarzeniach lokalizacyjnych.</p>
             <p class="hint">OwnTracks służy wyłącznie do przesyłania pozycji w tle. Nazwę, mapę, miejsca i alerty obsługujesz tutaj.</p>
           </section>
