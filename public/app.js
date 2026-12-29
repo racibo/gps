@@ -689,6 +689,7 @@ let personAlertPrefs = JSON.parse(localStorage.getItem("gps_person_alerts") || "
 let deviceAlertSettings = JSON.parse(localStorage.getItem("gps_device_alert_settings") || "{}");
 let openDeviceSettings = null;
 let openDeviceAppearance = null;
+let openDeviceSharing = null;
 let openZoneNotifications = null;
 const zoneEditorHome = $("zone-add-new").parentNode;
 function getDeviceAlertSettings(key) {
@@ -742,6 +743,7 @@ function renderPeopleSettings(){
     info.replaceChildren(input);actions.replaceChildren(save,cancel);input.focus();input.select();
    });
    actions.append(rename);
+   actions.append(iconButton("◉","Widoczność lokalizacji",()=>{openDeviceSharing=openDeviceSharing===d.id?null:d.id;openDeviceAppearance=null;openDeviceSettings=null;renderPeopleSettings();}));
    actions.append(iconButton("×","Usuń urządzenie",async()=>{
     if(!confirm("Usunąć urządzenie „"+d.name+"” wraz z dostępem?"))return;
     const response=await fetch("/.netlify/functions/devices",{method:"DELETE",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id})});
@@ -749,6 +751,29 @@ function renderPeopleSettings(){
    }));
   }
   row.append(info,actions);
+  if(d && openDeviceSharing===d.id){
+   const panel=document.createElement("div");panel.className="inline-settings";
+   const heading=document.createElement("strong");heading.textContent="Urządzenia, które mogą widzieć tę lokalizację";
+   const hint=document.createElement("small");hint.textContent="Właściciel urządzenia zawsze widzi własną pozycję. Administrator widzi wszystkie.";
+   panel.append(heading,hint);
+   for(const target of managed.filter(x=>x.id!==d.id)){
+    const label=document.createElement("label");label.className="check-row";
+    const check=document.createElement("input");check.type="checkbox";check.value=target.id;check.checked=Array.isArray(d.visibleTo)&&d.visibleTo.includes(target.id);
+    check.addEventListener("change",async()=>{
+     check.disabled=true;
+     const visibleTo=Array.from(panel.querySelectorAll('input[type="checkbox"]:checked')).map(el=>el.value);
+     try{
+      const response=await fetch("/.netlify/functions/devices",{method:"PATCH",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({deviceId:d.id,name:d.name,visibleTo})});
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(payload.error||"Nie udało się zapisać widoczności.");
+      d.visibleTo=payload.visibleTo||visibleTo;
+     }catch(error){check.checked=!check.checked;window.alert(error.message||"Nie udało się zapisać widoczności.");}
+     finally{check.disabled=false;}
+    });
+    label.append(check," "+target.name);panel.append(label);
+   }
+   row.append(panel);
+  }
   if(openDeviceAppearance===key){
    const panel=document.createElement("div");panel.className="inline-settings";
    const iconLabel=document.createElement("label");iconLabel.textContent="Ikona (emoji)";
