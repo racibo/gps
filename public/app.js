@@ -273,6 +273,16 @@ async function loadLocations() {
       cache: "no-store"
     });
     if (response.status === 401) {
+      if (isDeviceUser) {
+        // A device token failure must never switch a device map to the
+        // administrator login screen. Keep the map shell visible and stop
+        // polling until the device is re-authorized.
+        clearInterval(pollHandle);
+        pollHandle = null;
+        statusEl.textContent = "Dostęp tego urządzenia wygasł lub został unieważniony. Otwórz ponownie link zaproszenia, aby dołączyć jeszcze raz.";
+        updatedEl.textContent = "";
+        return;
+      }
       sessionStorage.removeItem("gps_viewer_token");
       token = "";
       showLogin("Token jest nieprawidłowy lub wygasł.");
