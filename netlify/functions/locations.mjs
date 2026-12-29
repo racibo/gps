@@ -15,7 +15,9 @@ export default async (request) => {
   const expectedToken = process.env.VIEWER_TOKEN || "";
   const authorization = request.headers.get("authorization") || "";
   const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  let authorized = Boolean(expectedToken && safeEqual(suppliedToken, expectedToken));
+  const isAdmin = Boolean(expectedToken && safeEqual(suppliedToken, expectedToken));
+  let authorized = isAdmin;
+  let requestingDevice = null;
   if (!authorized && suppliedToken) {
     const access = getStore("gps-access");
     const tokenHash = createHash("sha256").update(String(suppliedToken)).digest("hex");
@@ -23,6 +25,7 @@ export default async (request) => {
     if (deviceId) {
       const device = await access.get("device:" + deviceId, { type: "json" });
       authorized = Boolean(device && !device.revokedAt && safeEqual(device.tokenHash, tokenHash));
+      if (authorized) requestingDevice = device;
     }
   }
   if (!authorized) {
@@ -38,7 +41,9 @@ export default async (request) => {
     const locations = await Promise.all(
       listed.blobs.map(async (blob) => store.get(blob.key, { type: "json" }))
     );
-    return new Response(JSON.stringify(locations.filter(Boolean)), {
+    const visibleIds = new Set([requestingDevice?.id, ...(Array.isArray(requestingDevice?.visibleTo) ? requestingDevice.visibleTo : [])].filter(Boolean));
+    const visibleLocations = isAdmin ? locations.filter(Boolean) : locations.filter(item => item && visibleIds.has(String(item.trackerId || "")));
+    return new Response(JSON.stringify(visibleLocations), {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
