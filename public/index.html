@@ -51,6 +51,8 @@
       <h2>Udostępnianie lokalizacji</h2>
       <p id="sender-status" role="status">Telefon jest dodany do grupy.</p>
       <button id="sender-toggle" type="button">Zatrzymaj udostępnianie</button>
+      <button id="sender-push-enable" class="secondary" type="button">Włącz powiadomienia o spotkaniu</button>
+      <p id="sender-push-status" class="hint" role="status">Możesz otrzymywać powiadomienia, gdy spotkasz inną osobę z grupy.</p>
       <p class="hint">Lokalizacja jest wysyłana, gdy ta strona działa. Android może ograniczać GPS w tle po zablokowaniu ekranu.</p>
     </section>
 
@@ -135,5 +137,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/app.js" type="module"></script>
+  <script src="/device-push.js" type="module"></script>
 </body>
 </html>
