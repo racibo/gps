@@ -33,8 +33,13 @@ export default async request => {
     if (request.method === "GET") {
       const locationStore = getStore({ name: "gps-locations", consistency: "strong" });
       const location = await locationStore.get("location:pwa:" + device.id, { type: "json" });
-      const visibleIds = [...new Set([device.id, ...(Array.isArray(device.visibleTo) ? device.visibleTo : [])])];
-      const devices = (await Promise.all(visibleIds.map(async id => {
+      const listedDevices = await db.list({ prefix: "device:" });
+      const visibleIds = new Set([device.id]);
+      for (const blob of listedDevices.blobs) {
+        const source = await db.get(blob.key, { type: "json" });
+        if (source && !source.revokedAt && Array.isArray(source.visibleTo) && source.visibleTo.includes(device.id)) visibleIds.add(source.id);
+      }
+      const devices = (await Promise.all([...visibleIds].map(async id => {
         const visibleDevice = await db.get("device:" + id, { type: "json" });
         if (!visibleDevice || visibleDevice.revokedAt) return null;
         const visibleLocation = await locationStore.get("location:pwa:" + id, { type: "json" });
