@@ -18,6 +18,13 @@
  .device-map-view #app .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.device-map-view #app .map-stage{position:static;grid-column:1;grid-row:1}.device-map-view #app #map{height:62dvh;min-height:320px;max-height:none}.device-map-view #app aside{display:grid;grid-column:1;grid-row:2;max-height:none;overflow:visible;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;padding:12px}.device-map-view #app aside>.proximity-panel{min-width:0}.device-map-view #app #device-profile-panel{display:block}.device-map-view #app .settings-section{display:block}.device-map-view #app .settings-section .places-disclosure{margin-top:12px}
 </style></head>
 <body>
+  <script>
+    try {
+      if (localStorage.getItem("gps_device_token") && new URLSearchParams(location.search).get("showMap") === "1") {
+        document.body.classList.add("device-map-view");
+      }
+    } catch {}
+  </script>
   <header class="topbar">
     <div>
       <div class="eyebrow">RACIBO · PRYWATNA MAPA</div>

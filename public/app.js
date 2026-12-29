@@ -35,8 +35,9 @@ const senderButton = document.querySelector("#sender-toggle");
 let senderWatchId = null;
 let lastPwaSendAt = 0;
 
-let token = sessionStorage.getItem("gps_viewer_token") || "";
-let isDeviceUser = false;
+const deviceMapView = Boolean(localStorage.getItem("gps_device_token") && new URLSearchParams(location.search).get("showMap") === "1");
+let token = deviceMapView ? localStorage.getItem("gps_device_token") : (sessionStorage.getItem("gps_viewer_token") || "");
+let isDeviceUser = deviceMapView;
 let deviceProfile = null;
 let map;
 let markers = new Map();
@@ -1014,7 +1015,7 @@ async function restorePushStatus(){
   proximityButton.textContent="Wyłącz powiadomienia aplikacji";
  }catch(error){status.textContent=error.message||"Nie udało się sprawdzić powiadomień.";}
 }
-if(token)restorePushStatus();
+if(token && !isDeviceUser)restorePushStatus();
 
 const mapStage=document.querySelector(".map-stage");
 const mapExpand=document.querySelector("#map-expand");
@@ -1024,17 +1025,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mapStage.classList.
 document.querySelector("#map-fit").addEventListener("click",()=>{const layers=[...markers.values(),...zoneCircles.values(),...sharedZoneCircles.values()];if(layers.length)map.fitBounds(L.featureGroup(layers).getBounds().pad(.2),{maxZoom:14});});
 if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(resizePrimaryMap);observer.observe(mapStage);}
 
-if (token) {
-  showApp();
-  loadLocations();
-  loadDevices();
-  initializeZones();
-  loadEvents();
-  pollHandle = setInterval(()=>{loadLocations();loadEvents();}, 30000);
-  if (proximityEnabled && nearMeEnabled) startGeolocation();
-} else if (localStorage.getItem("gps_device_token") && new URLSearchParams(location.search).get("showMap") === "1") {
-  token = localStorage.getItem("gps_device_token");
-  isDeviceUser = true;
+if (isDeviceUser) {
   senderPanel.hidden = true;
   document.body.classList.add("device-map-view");
   $("device-profile-panel").hidden = false;
@@ -1048,6 +1039,14 @@ if (token) {
   loadDeviceProfile();
   if(localStorage.getItem("gps_device_platform")!=="OwnTracks" && localStorage.getItem("gps_sharing_enabled")==="true")startPwaSharing();
   pollHandle = setInterval(()=>{loadLocations();loadDeviceProfile();},30000);
+} else if (token) {
+  showApp();
+  loadLocations();
+  loadDevices();
+  initializeZones();
+  loadEvents();
+  pollHandle = setInterval(()=>{loadLocations();loadEvents();},30000);
+  if (proximityEnabled && nearMeEnabled) startGeolocation();
 }
 proximityButton.textContent = proximityEnabled ? "Wyłącz powiadomienia aplikacji" : "Włącz powiadomienia aplikacji";
 updateProximityStatus();
