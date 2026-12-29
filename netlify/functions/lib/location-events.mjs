@@ -20,24 +20,28 @@ async function sendPush(payload){
 }
 export async function recordLocationEvent(item){
   const settings=getStore("gps-config"),zones=await settings.get("zones",{type:"json"})||[];
-  if(!Array.isArray(zones)||!zones.length)return;
+  if(!Array.isArray(zones)||!zones.length||!(await settings.get("alertsEnabled")))return;
+  const atPlacesEnabled=await settings.get("atPlacesEnabled")!==false,leavePlacesEnabled=await settings.get("leavePlacesEnabled")!==false,deviceSettings=await settings.get("deviceSettings",{type:"json"})||{};
   const events=getStore("gps-events"),deviceKey=`${item.device}:${item.trackerId}`;
   for(const zone of zones){
     if(!zone?.id||!Number.isFinite(Number(zone.lat))||!Number.isFinite(Number(zone.lon)))continue;
     const aliases=new Set([deviceKey,`pwa:${item.trackerId}`,`PWA:${item.trackerId}`,`pwa:${String(item.trackerId).slice(0,8)}`]);
     if(Array.isArray(zone.devices)&&!zone.devices.some(key=>aliases.has(key)))continue;
+    const saved=aliases.size?[...aliases].map(key=>deviceSettings[key]).find(Boolean)||{}:{};
+    if(saved.enabled===false||saved.places===false||saved.notify==="off"||zone.notify==="off")continue;
     const stateKey=`state:${hash(zone.id+":"+deviceKey)}`;
     const state=await events.get(stateKey,{type:"json"});
     const distance=distanceMeters(Number(item.lat),Number(item.lon),Number(zone.lat),Number(zone.lon));
     const inside=distance<=Number(zone.radius||200);
     if(!state){
       await events.setJSON(stateKey,{inside,activeEventId:null,deviceKey,zoneId:zone.id,updatedAt:Date.now()});
-      if(inside&&zone.enter!==false)await createEvent(events,item,zone,"arrived",stateKey,null);
+      if(inside&&zone.enter!==false&&atPlacesEnabled)await createEvent(events,item,zone,"arrived",stateKey,null);
       continue;
     }
     if(state.inside===inside)continue;
     const type=inside?"arrived":"left";
-    if((inside&&zone.enter===false)||(!inside&&zone.exit===false)){
+    if((inside&&(zone.enter===false||!atPlacesEnabled))||(!inside&&(zone.exit===false||!leavePlacesEnabled))){
+      if(state.activeEventId){const old=await events.get("event:"+state.activeEventId,{type:"json"});if(old){old.status="completed";old.endedAt=Date.now();await events.setJSON("event:"+state.activeEventId,old);}}
       await events.setJSON(stateKey,{...state,inside,activeEventId:null,updatedAt:Date.now()});
       continue;
     }
@@ -59,5 +63,5 @@ async function createEvent(store,item,zone,type,stateKey,previousId){
  await store.setJSON("event:"+id,event);
  await store.setJSON(stateKey,{inside:type==="arrived",activeEventId:id,deviceKey:event.deviceKey,zoneId:zone.id,updatedAt:now});
  const body=type==="arrived"?`${deviceName} jest w pobliżu: ${event.zoneName}`:`${deviceName} opuścił(a): ${event.zoneName}`;
- await sendPush({title:"GPS · "+(type==="arrived"?"Dotarcie do miejsca":"Opuszczenie miejsca"),body,tag:"gps-"+id,url:"/"});
+ if(zone.notify!=="inapp")await sendPush({title:"GPS · "+(type==="arrived"?"Dotarcie do miejsca":"Opuszczenie miejsca"),body,tag:"gps-"+id,url:"/"});
 }
