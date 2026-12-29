@@ -94,6 +94,8 @@ async function checkPersonalZones(item) {
   const configs = getStore({ name: "gps-user-config", consistency: "strong" });
   const access = getStore({ name: "gps-access", consistency: "strong" });
   const listed = await configs.list({ prefix: "zones:" });
+  const allDeviceBlobs = await access.list({ prefix: "device:" });
+  const allDevices = (await Promise.all(allDeviceBlobs.blobs.map(blob => access.get(blob.key, { type: "json" })))).filter(device => device && !device.revokedAt);
   const itemId = String(item.trackerId || "");
   const deviceKey = String(item.device) + ":" + itemId;
   const events = getStore({ name: "gps-events", consistency: "strong" });
@@ -103,7 +105,7 @@ async function checkPersonalZones(item) {
     if (!config || config.enabled !== true || !Array.isArray(config.zones)) continue;
     const owner = await access.get("device:" + ownerId, { type: "json" });
     if (!owner || owner.revokedAt) continue;
-    const permitted = new Set([ownerId, ...(Array.isArray(owner.visibleTo) ? owner.visibleTo : [])]);
+    const permitted = new Set([ownerId, ...allDevices.filter(device => Array.isArray(device.visibleTo) && device.visibleTo.includes(ownerId)).map(device => device.id)]);
     if (!permitted.has(itemId)) continue;
     for (const zone of config.zones) {
       if (!zone?.id || !Number.isFinite(Number(zone.lat)) || !Number.isFinite(Number(zone.lon))) continue;
