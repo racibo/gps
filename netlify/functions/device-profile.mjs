@@ -31,8 +31,16 @@ export default async request => {
     if (!identity) return json({ error: "Brak uprawnień lub urządzenie zostało odłączone." }, 401);
     const { db, device } = identity;
     if (request.method === "GET") {
-      const location = await getStore({ name: "gps-locations", consistency: "strong" }).get("location:pwa:" + device.id, { type: "json" });
-      return json({ device: {
+      const locationStore = getStore({ name: "gps-locations", consistency: "strong" });
+      const location = await locationStore.get("location:pwa:" + device.id, { type: "json" });
+      const visibleIds = [...new Set([device.id, ...(Array.isArray(device.visibleTo) ? device.visibleTo : [])])];
+      const devices = (await Promise.all(visibleIds.map(async id => {
+        const visibleDevice = await db.get("device:" + id, { type: "json" });
+        if (!visibleDevice || visibleDevice.revokedAt) return null;
+        const visibleLocation = await locationStore.get("location:pwa:" + id, { type: "json" });
+        return { id: visibleDevice.id, name: visibleDevice.name, platform: visibleDevice.platform, lastSeenAt: visibleLocation?.receivedAt || visibleDevice.lastSeenAt || null };
+      }))).filter(Boolean);
+      return json({ devices, device: {
         id: device.id,
         name: device.name,
         platform: device.platform,
