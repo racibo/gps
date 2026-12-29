@@ -41,7 +41,16 @@ export default async (request) => {
     const locations = await Promise.all(
       listed.blobs.map(async (blob) => store.get(blob.key, { type: "json" }))
     );
-    const visibleIds = new Set([requestingDevice?.id, ...(Array.isArray(requestingDevice?.visibleTo) ? requestingDevice.visibleTo : [])].filter(Boolean));
+    let visibleIds = new Set();
+    if (requestingDevice) {
+      visibleIds.add(requestingDevice.id);
+      const access = getStore({ name: "gps-access", consistency: "strong" });
+      const devices = await access.list({ prefix: "device:" });
+      for (const blob of devices.blobs) {
+        const source = await access.get(blob.key, { type: "json" });
+        if (source && !source.revokedAt && Array.isArray(source.visibleTo) && source.visibleTo.includes(requestingDevice.id)) visibleIds.add(source.id);
+      }
+    }
     const visibleLocations = isAdmin ? locations.filter(Boolean) : locations.filter(item => item && visibleIds.has(String(item.trackerId || "")));
     return new Response(JSON.stringify(visibleLocations), {
       status: 200,
