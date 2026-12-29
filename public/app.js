@@ -1028,22 +1028,27 @@ const storedDeviceToken = localStorage.getItem("gps_device_token") || "";
 
 // A device map URL must always select the device profile first. A previously
 // used administrator token may still exist in sessionStorage on this browser.
-if (deviceMapRequested && storedDeviceToken) {
-  token = storedDeviceToken;
-  isDeviceUser = true;
-  senderPanel.hidden = true;
-  document.body.classList.add("device-map-view");
-  $("device-profile-panel").hidden = false;
-  $("shared-zone-section").hidden = false;
-  $("personal-zones-title").textContent = "Moje miejsca";
-  $("events-panel").hidden = true;
-  $("add-section").hidden = true;
-  showApp();
-  loadLocations();
-  initializeZones().then(() => restorePushStatus());
-  loadDeviceProfile();
-  if (localStorage.getItem("gps_device_platform") !== "OwnTracks" && localStorage.getItem("gps_sharing_enabled") === "true") startPwaSharing();
-  pollHandle = setInterval(() => { loadLocations(); loadDeviceProfile(); }, 30000);
+if (deviceMapRequested) {
+  // Never fall through to the administrator session on a device-map URL.
+  if (!storedDeviceToken) {
+    showLogin("Brak zapisanego dostępu urządzenia. Otwórz ponownie link zaproszenia.");
+  } else {
+    token = storedDeviceToken;
+    isDeviceUser = true;
+    senderPanel.hidden = true;
+    document.body.classList.add("device-map-view");
+    $("device-profile-panel").hidden = false;
+    $("shared-zone-section").hidden = false;
+    $("personal-zones-title").textContent = "Moje miejsca";
+    $("events-panel").hidden = true;
+    $("add-section").hidden = true;
+    showApp();
+    loadLocations();
+    initializeZones().then(() => restorePushStatus());
+    loadDeviceProfile();
+    if (localStorage.getItem("gps_device_platform") !== "OwnTracks" && localStorage.getItem("gps_sharing_enabled") === "true") startPwaSharing();
+    pollHandle = setInterval(() => { loadLocations(); loadDeviceProfile(); }, 30000);
+  }
 } else if (token) {
   restorePushStatus();
   showApp();
@@ -1053,6 +1058,8 @@ if (deviceMapRequested && storedDeviceToken) {
   loadEvents();
   pollHandle = setInterval(() => { loadLocations(); loadEvents(); }, 30000);
   if (proximityEnabled && nearMeEnabled) startGeolocation();
+} else if (!new URLSearchParams(location.search).get("join")) {
+  showLogin();
 }
 proximityButton.textContent = proximityEnabled ? "Wyłącz powiadomienia aplikacji" : "Włącz powiadomienia aplikacji";
 updateProximityStatus();
